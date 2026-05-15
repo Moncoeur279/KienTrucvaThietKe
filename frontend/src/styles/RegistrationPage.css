@@ -1,0 +1,85 @@
+.reg-page { min-height: 100vh; background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+
+.reg-no-dot { text-align: center; padding: 80px 20px; color: #888; }
+.reg-no-dot svg { color: #ccc; margin-bottom: 16px; }
+.reg-no-dot h2 { font-size: 20px; color: #555; margin-bottom: 8px; }
+
+.reg-info-bar {
+    display: flex; gap: 24px; padding: 16px 24px;
+    max-width: 1200px; margin: 0 auto; flex-wrap: wrap;
+}
+.reg-info-item {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; padding: 10px 18px; border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06); font-size: 14px; color: #333;
+}
+.reg-info-item svg { color: #667eea; }
+
+.reg-section { max-width: 1200px; margin: 0 auto; padding: 0 24px 24px; }
+.section-title { font-size: 17px; font-weight: 700; color: #1a1a2e; margin: 16px 0 12px; }
+.section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.reg-search {
+    padding: 9px 14px; border: 1.5px solid #d9d9d9; border-radius: 10px;
+    font-size: 14px; outline: none; width: 280px; transition: border-color 0.2s;
+}
+.reg-search:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+
+/* Registered cards */
+.reg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.reg-card {
+    background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border-left: 4px solid #667eea; transition: transform 0.2s;
+}
+.reg-card:hover { transform: translateY(-2px); }
+.reg-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.reg-card-code { font-size: 12px; font-weight: 600; color: #667eea; background: #eef2ff; padding: 2px 8px; border-radius: 4px; }
+.reg-card h3 { font-size: 15px; margin: 0 0 8px; color: #1a1a2e; }
+.reg-card-details { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #666; }
+.reg-card-details span { background: #f5f5f5; padding: 2px 8px; border-radius: 4px; }
+
+.btn-unreg {
+    width: 28px; height: 28px; border: none; border-radius: 6px;
+    background: #ffebee; color: #c62828; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; transition: all 0.2s;
+}
+.btn-unreg:hover { background: #ffcdd2; }
+
+/* Table */
+.reg-table-wrap { overflow-x: auto; }
+.reg-table {
+    width: 100%; border-collapse: collapse; background: #fff;
+    border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.reg-table thead { background: #f8f9fa; }
+.reg-table th {
+    padding: 12px 14px; text-align: left; font-weight: 600; font-size: 13px;
+    color: #555; border-bottom: 2px solid #e9ecef; white-space: nowrap;
+}
+.reg-table td { padding: 10px 14px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.reg-table tbody tr:hover { background: #f8f9ff; }
+.td-bold { font-weight: 600; color: #1a1a2e; }
+
+.row-registered { background: #f0fdf4 !important; }
+.row-full { opacity: 0.6; }
+
+.slot-badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.slot-open { background: #e8f5e9; color: #2e7d32; }
+.slot-full { background: #ffebee; color: #c62828; }
+
+.status-registered { color: #2e7d32; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 4px; }
+.status-full { color: #c62828; font-size: 13px; font-weight: 600; }
+
+.btn-reg {
+    background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none;
+    padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn-reg:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(102,126,234,0.3); }
+
+@media (max-width: 768px) {
+    .reg-info-bar { flex-direction: column; }
+    .section-header { flex-direction: column; align-items: stretch; }
+    .reg-search { width: 100%; }
+    .reg-cards { grid-template-columns: 1fr; }
+}

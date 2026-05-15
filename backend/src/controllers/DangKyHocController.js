@@ -1,0 +1,95 @@
+const DangKyHocService = require("../services/DangKyHocService");
+
+class DangKyHocController {
+    async getActiveDot(req, res) {
+        try {
+            const dot = await DangKyHocService.getActiveDot();
+            return res.json({ dot });
+        } catch (err) {
+            return res.status(500).json({ message: "Lỗi server." });
+        }
+    }
+
+    async getAllDots(req, res) {
+        try {
+            const dots = await DangKyHocService.getAllDots();
+            return res.json({ dots });
+        } catch (err) {
+            return res.status(500).json({ message: "Lỗi server." });
+        }
+    }
+
+    async createDot(req, res) {
+        try {
+            const dot = await DangKyHocService.createDot(req.body);
+            return res.status(201).json({ message: "Tạo đợt đăng ký thành công.", dot });
+        } catch (err) {
+            return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
+        }
+    }
+
+    async updateDot(req, res) {
+        try {
+            const result = await DangKyHocService.updateDot(parseInt(req.params.id), req.body);
+            return res.json(result);
+        } catch (err) {
+            return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
+        }
+    }
+
+    async deleteDot(req, res) {
+        try {
+            const result = await DangKyHocService.deleteDot(parseInt(req.params.id));
+            return res.json(result);
+        } catch (err) {
+            return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
+        }
+    }
+
+    async getAvailableClasses(req, res) {
+        try {
+            const { hocKy, namHoc } = req.query;
+            if (!hocKy || !namHoc) return res.status(400).json({ message: "Thiếu hocKy/namHoc." });
+            const classes = await DangKyHocService.getAvailableClasses(parseInt(hocKy), namHoc);
+            return res.json({ classes });
+        } catch (err) {
+            return res.status(500).json({ message: "Lỗi server." });
+        }
+    }
+
+    async getRegisteredClasses(req, res) {
+        try {
+            const { mssv } = req.params;
+            const { hocKy, namHoc } = req.query;
+            if (!hocKy || !namHoc) return res.status(400).json({ message: "Thiếu hocKy/namHoc." });
+            const registered = await DangKyHocService.getRegisteredClasses(mssv, parseInt(hocKy), namHoc);
+            return res.json({ registered });
+        } catch (err) {
+            return res.status(500).json({ message: "Lỗi server." });
+        }
+    }
+
+    async register(req, res) {
+        try {
+            const { mssv, maLopHP } = req.body;
+            if (!mssv || !maLopHP) return res.status(400).json({ message: "Thiếu thông tin." });
+            const result = await DangKyHocService.register(mssv, maLopHP);
+            return res.json(result);
+        } catch (err) {
+            return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
+        }
+    }
+
+    async unregister(req, res) {
+        try {
+            const { mssv, maLopHP } = req.body;
+            if (!mssv || !maLopHP) return res.status(400).json({ message: "Thiếu thông tin." });
+            const result = await DangKyHocService.unregister(mssv, maLopHP);
+            return res.json(result);
+        } catch (err) {
+            return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
+        }
+    }
+}
+
+module.exports = new DangKyHocController();

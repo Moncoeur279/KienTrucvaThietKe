@@ -1,0 +1,37 @@
+.grade-container {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f9fafb;
+    min-height: 100vh;
+}
+
+.grade-header {
+    background: white;
+    border-bottom: 1px solid #ddd;
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.subtitle {
+    color: #666;
+    font-size: 14px;
+}
+
+.btn-logout {
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.btn-:hover {
+    background: #f3f3f3;
+}

@@ -1,0 +1,288 @@
+/* === Bảng điểm có cột đều nhau cho mọi học kỳ === */
+.grades-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  /* 🟢 Giúp các cột có kích thước bằng nhau */
+  text-align: center;
+  background: #fff;
+  font-size: 14px;
+}
+
+/* Viền, căn giữa, padding đều nhau */
+.grades-table th,
+.grades-table td {
+  border: 1px solid #ddd;
+  padding: 8px 6px;
+  word-wrap: break-word;
+}
+
+/* Màu nền tiêu đề */
+.grades-table th {
+  background: #f3f4f6;
+  font-weight: 600;
+  color: #333;
+}
+
+/* 🧩 Cấu trúc độ rộng từng cột — để cột đều giữa các bảng */
+.grades-table th:nth-child(1),
+.grades-table td:nth-child(1) {
+  width: 11%;
+  /* Mã lớp HP */
+}
+
+.grades-table th:nth-child(2),
+.grades-table td:nth-child(2) {
+  width: 9%;
+  /* Mã môn */
+}
+
+.grades-table th:nth-child(3),
+.grades-table td:nth-child(3) {
+  width: 25%;
+  /* Tên môn học */
+}
+
+.grades-table th:nth-child(4),
+.grades-table td:nth-child(4) {
+  width: 7%;
+  /* Tín chỉ */
+}
+
+.grades-table th:nth-child(5),
+.grades-table td:nth-child(5) {
+  width: 8%;
+  /* Điểm CC */
+}
+
+.grades-table th:nth-child(6),
+.grades-table td:nth-child(6) {
+  width: 8%;
+  /* Điểm GK */
+}
+
+.grades-table th:nth-child(7),
+.grades-table td:nth-child(7) {
+  width: 8%;
+  /* Điểm CK */
+}
+
+.grades-table th:nth-child(8),
+.grades-table td:nth-child(8) {
+  width: 8%;
+  /* Điểm TB */
+}
+
+.grades-table th:nth-child(9),
+.grades-table td:nth-child(9) {
+  width: 8%;
+  /* Xếp loại */
+}
+
+.grades-table th:nth-child(10),
+.grades-table td:nth-child(10) {
+  width: 8%;
+  /* Trạng thái */
+}
+
+/* === Phần tiêu đề học kỳ / năm học === */
+.semester-section {
+  margin-bottom: 40px;
+}
+
+.semester-title {
+  background: #eef3f9;
+  padding: 10px 16px;
+  border-left: 6px solid #4a90e2;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  font-weight: 700;
+  color: #333;
+}
+
+.semester-summary,
+.cumulative-summary {
+  margin: 8px 32px 24px;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-left: 4px solid #3b82f6;
+}
+
+.semester-summary {
+  background: #f8fafc;
+  color: #333;
+}
+
+.cumulative-summary {
+  background: #e5e7eb;
+  color: #1e3a8a;
+  font-weight: 500;
+}
+
+.semester-summary p,
+.cumulative-summary p {
+  margin: 2px 0;
+}
+
+.semester-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.recheck-btn {
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.recheck-btn:hover {
+  background-color: #2563eb;
+}
+
+/* ===== Modal popup ===== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  padding: 24px 32px;
+  border-radius: 10px;
+  width: 420px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-content h2 {
+  margin-bottom: 16px;
+  color: #1e3a8a;
+}
+
+.modal-content label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #333;
+}
+
+.modal-content select,
+.modal-content textarea {
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.modal-content textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+.modal-info {
+  background: #f3f4f6;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #111827;
+}
+
+.modal-info p {
+  margin: 4px 0;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn-primary {
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: #2563eb;
+}
+
+.btn-cancel {
+  background: #e5e7eb;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.btn-cancel:hover {
+  background: #d1d5db;
+}
+
+.notification-icon {
+  position: absolute;
+  top: 30px;
+  right: 160px;
+  cursor: pointer;
+}
+
+.notification-icon .badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  background: red;
+  color: white;
+  border-radius: 50%;
+  font-size: 12px;
+  width: 18px;
+  height: 18px;
+  text-align: center;
+  line-height: 18px;
+}
+
+.phuckhao-panel {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  width: 420px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 12px;
+  z-index: 1000;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

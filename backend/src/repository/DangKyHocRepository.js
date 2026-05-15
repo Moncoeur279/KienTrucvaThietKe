@@ -1,0 +1,213 @@
+const db = require("../models");
+const { Op } = require("sequelize");
+
+class DangKyHocRepository {
+    /**
+     * Lấy đợt đăng ký đang mở (ngày hiện tại nằm trong khoảng ngayBatDau - ngayKetThuc)
+     */
+    async getActiveDot() {
+        const now = new Date();
+        return await db.DotDangKy.findOne({
+            where: {
+                ngayBatDau: { [Op.lte]: now },
+                ngayKetThuc: { [Op.gte]: now },
+            },
+        });
+    }
+
+    /**
+     * Lấy tất cả đợt đăng ký
+     */
+    async getAllDots() {
+        return await db.DotDangKy.findAll({ order: [["id", "DESC"]] });
+    }
+
+    /**
+     * Tạo đợt đăng ký mới
+     */
+    async createDot(data) {
+        return await db.DotDangKy.create(data);
+    }
+
+    /**
+     * Cập nhật đợt đăng ký
+     */
+    async updateDot(id, data) {
+        return await db.DotDangKy.update(data, { where: { id } });
+    }
+
+    /**
+     * Xóa đợt đăng ký
+     */
+    async deleteDot(id) {
+        return await db.DotDangKy.destroy({ where: { id } });
+    }
+
+    /**
+     * Lấy danh sách lớp HP có thể đăng ký (theo học kỳ/năm học, kèm MonHoc + GiangVien)
+     */
+    async getAvailableClasses(hocKy, namHoc) {
+        return await db.LopHP.findAll({
+            where: { hocKy, namHoc },
+            include: [
+                {
+                    model: db.MonHoc,
+                    attributes: ["maMH", "tenMH", "soTinChi"],
+                },
+                {
+                    model: db.GiangVien,
+                    attributes: ["maGV", "hoTen"],
+                },
+            ],
+            order: [["maLopHP", "ASC"]],
+        });
+    }
+
+    /**
+     * Lấy danh sách môn đã đăng ký của sinh viên theo đợt
+     */
+    async getRegisteredClasses(mssv, hocKy, namHoc) {
+        return await db.DangKyHoc.findAll({
+            where: { mssv },
+            include: [
+                {
+                    model: db.LopHP,
+                    where: { hocKy, namHoc },
+                    include: [
+                        { model: db.MonHoc, attributes: ["maMH", "tenMH", "soTinChi"] },
+                        { model: db.GiangVien, attributes: ["maGV", "hoTen"] },
+                    ],
+                },
+            ],
+        });
+    }
+
+    /**
+     * Lấy tất cả đăng ký của sinh viên (dùng để check môn tiên quyết)
+     */
+    async getAllRegistrations(mssv) {
+        return await db.DangKyHoc.findAll({
+            where: { mssv },
+            include: [
+                {
+                    model: db.LopHP,
+                    include: [{ model: db.MonHoc, attributes: ["maMH", "tenMH"] }],
+                },
+            ],
+        });
+    }
+
+    /**
+     * Kiểm tra sinh viên đã đăng ký lớp HP này chưa
+     */
+    async checkRegistration(mssv, maLopHP) {
+        return await db.DangKyHoc.findOne({ where: { mssv, maLopHP } });
+    }
+
+    /**
+     * Kiểm tra sinh viên đã đăng ký môn này trong cùng kỳ chưa
+     */
+    async checkSameSubjectInSemester(mssv, maMH, hocKy, namHoc) {
+        return await db.DangKyHoc.findOne({
+            where: { mssv },
+            include: [{
+                model: db.LopHP,
+                where: { maMH, hocKy, namHoc },
+            }],
+        });
+    }
+
+    /**
+     * Đăng ký lớp HP
+     */
+    async register(mssv, maLopHP) {
+        return await db.DangKyHoc.create({
+            mssv,
+            maLopHP,
+            ngayDangKy: new Date(),
+            trangThai: "DaDangKy",
+        });
+    }
+
+    /**
+     * Hủy đăng ký
+     */
+    async unregister(mssv, maLopHP) {
+        return await db.DangKyHoc.destroy({ where: { mssv, maLopHP } });
+    }
+
+    /**
+     * Tìm lớp HP theo mã
+     */
+    async findClassByMaLopHP(maLopHP) {
+        return await db.LopHP.findByPk(maLopHP, {
+            include: [
+                { model: db.MonHoc, attributes: ["maMH", "tenMH", "soTinChi"] },
+            ],
+        });
+    }
+
+    /**
+     * Tăng sĩ số hiện tại
+     */
+    async incrementClassSize(maLopHP) {
+        return await db.LopHP.increment("siSoHienTai", { by: 1, where: { maLopHP } });
+    }
+
+    /**
+     * Giảm sĩ số hiện tại
+     */
+    async decrementClassSize(maLopHP) {
+        return await db.LopHP.increment("siSoHienTai", { by: -1, where: { maLopHP } });
+    }
+
+    /**
+     * Lấy điểm đã đậu của sinh viên (để check môn tiên quyết)
+     */
+    async getPassedSubjects(mssv) {
+        return await db.Diem.findAll({
+            where: {
+                mssv,
+                diemTB: { [Op.gte]: 4 },
+            },
+            include: [{
+                model: db.LopHP,
+                attributes: ["maMH"],
+                include: [{ model: db.MonHoc, attributes: ["maMH", "tenMH"] }],
+            }],
+        });
+    }
+
+    /**
+     * Lấy danh sách môn tiên quyết
+     */
+    async getPrerequisites(maMH) {
+        return await db.MonHocTienQuyet.findAll({
+            where: { maMH },
+        });
+    }
+
+    /**
+     * Tạo bản ghi điểm mặc định khi đăng ký
+     */
+    async createDefaultDiem(mssv, maLopHP) {
+        return await db.Diem.create({
+            mssv,
+            maLopHP,
+            diemCC: null,
+            diemGK: null,
+            diemCK: null,
+            diemTB: null,
+            TrangThai: "ChuaCongBo",
+        });
+    }
+
+    /**
+     * Xóa bản ghi điểm khi hủy đăng ký
+     */
+    async deleteDiem(mssv, maLopHP) {
+        return await db.Diem.destroy({ where: { mssv, maLopHP } });
+    }
+}
+
+module.exports = new DangKyHocRepository();
