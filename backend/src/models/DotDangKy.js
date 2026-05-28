@@ -13,11 +13,15 @@ const DotDangKy = sequelize.define("DotDangKy", {
     namHoc: { 
         type: DataTypes.STRING(20) 
     },
+    khoaHoc: {
+        type: DataTypes.STRING(20),
+        allowNull: false
+    },
     ngayBatDau: { 
-        type: DataTypes.DATE 
+        type: DataTypes.DATEONLY 
     },
     ngayKetThuc: { 
-        type: DataTypes.DATE 
+        type: DataTypes.DATEONLY 
     },
     soTinChiToiDa: { 
         type: DataTypes.INTEGER

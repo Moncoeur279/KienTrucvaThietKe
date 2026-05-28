@@ -5,12 +5,37 @@ class DangKyHocRepository {
     /**
      * Lấy đợt đăng ký đang mở (ngày hiện tại nằm trong khoảng ngayBatDau - ngayKetThuc)
      */
-    async getActiveDot() {
-        const now = new Date();
+    async getActiveDot(user) {
+        if (!user || user.vaiTro !== "SinhVien") {
+            return await db.DotDangKy.findOne({
+                where: {
+                    ngayBatDau: { [Op.lte]: db.sequelize.literal('GETDATE()') },
+                    ngayKetThuc: { [Op.gte]: db.sequelize.literal('GETDATE()') },
+                },
+            });
+        }
+
+        const sinhVien = await db.SinhVien.findOne({ where: { mssv: user.mssv } });
+        if (!sinhVien) return null;
+
+        const cohort = parseInt(sinhVien.khoaHoc);
+        let cohortCondition = [String(sinhVien.khoaHoc)];
+        
+        const currentYear = new Date().getFullYear();
+        const baseRetakeCohort = currentYear - 4; // e.g. 2022 when currentYear is 2026
+        if (cohort <= baseRetakeCohort) {
+            cohortCondition.push(`Trước ${baseRetakeCohort + 1}`);
+            cohortCondition.push(`<${baseRetakeCohort + 1}`);
+            // Also include older fallback values for backward-compatibility
+            cohortCondition.push("Trước 2022");
+            cohortCondition.push("<2022");
+        }
+
         return await db.DotDangKy.findOne({
             where: {
-                ngayBatDau: { [Op.lte]: now },
-                ngayKetThuc: { [Op.gte]: now },
+                ngayBatDau: { [Op.lte]: db.sequelize.literal('GETDATE()') },
+                ngayKetThuc: { [Op.gte]: db.sequelize.literal('GETDATE()') },
+                khoaHoc: { [Op.in]: cohortCondition }
             },
         });
     }
@@ -19,7 +44,7 @@ class DangKyHocRepository {
      * Lấy tất cả đợt đăng ký
      */
     async getAllDots() {
-        return await db.DotDangKy.findAll({ order: [["id", "DESC"]] });
+        return await db.DotDangKy.findAll({ order: [["ngayBatDau", "DESC"], ["id", "DESC"]] });
     }
 
     /**
@@ -124,7 +149,7 @@ class DangKyHocRepository {
         return await db.DangKyHoc.create({
             mssv,
             maLopHP,
-            ngayDangKy: new Date(),
+            ngayDangKy: db.sequelize.literal('GETDATE()'),
             trangThai: "DaDangKy",
         });
     }

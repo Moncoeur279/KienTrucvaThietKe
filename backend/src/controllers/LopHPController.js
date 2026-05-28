@@ -13,6 +13,13 @@ class LopHPController {
     async create(req, res) {
         try {
             const result = await LopHPService.create(req.body);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Tạo lớp học phần",
+                "LopHP",
+                `Mở lớp học phần "${result.maLopHP}" cho môn "${result.maMH}"`
+            );
             return res.status(201).json({ message: "Tạo lớp HP thành công.", lopHP: result });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -22,6 +29,13 @@ class LopHPController {
     async update(req, res) {
         try {
             const result = await LopHPService.update(req.params.maLopHP, req.body);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Sửa lớp học phần",
+                "LopHP",
+                `Cập nhật thông tin lớp học phần "${req.params.maLopHP}"`
+            );
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -54,6 +68,16 @@ class LopHPController {
             return res.json(result);
         } catch (err) {
             return res.status(500).json({ message: "Lỗi server." });
+        }
+    }
+
+    async getStudentsInClass(req, res) {
+        try {
+            const TeacherService = require("../services/TeacherService");
+            const result = await TeacherService.getStudentsInClass(req.params.maLopHP, null, false);
+            return res.json(result);
+        } catch (err) {
+            return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
         }
     }
 }

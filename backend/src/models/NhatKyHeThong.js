@@ -25,7 +25,7 @@ const NhatKyHeThong = sequelize.define("NhatKyHeThong", {
     },
     thoiGian: {
         type: DataTypes.DATE,
-        defaultValue: DataTypes.NOW
+        defaultValue: sequelize.literal('GETDATE()')
     },
     moTa: {
         type: DataTypes.TEXT,

@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import apiClient from "../services/apiClient";
+import Header from "./Header";
 import { FiUser, FiLock, FiMail, FiBook, FiHash } from "react-icons/fi";
-import "../styles/AdminPage.css";
+
 
 export default function ProfilePage() {
     const userData = JSON.parse(localStorage.getItem("userData")) || {};
@@ -32,18 +33,34 @@ export default function ProfilePage() {
         { icon: <FiBook />, label: "Vai trò", value: roleLabel[userData.vaiTro] || userData.vaiTro },
     ];
 
+    const getKhoaFull = (code) => {
+        const map = {
+            KCB: "Khoa Cơ bản",
+            CNTT: "Khoa Công nghệ thông tin",
+            ATTT: "Khoa An toàn thông tin",
+            DTVT: "Khoa Điện tử viễn thông",
+            KT: "Khoa Kinh tế"
+        };
+        return map[code] || code;
+    };
+
     if (userData.lop) infoItems.push({ icon: <FiBook />, label: "Lớp", value: userData.lop });
     if (userData.khoaHoc) infoItems.push({ icon: <FiBook />, label: "Khóa học", value: userData.khoaHoc });
-    if (userData.khoa) infoItems.push({ icon: <FiBook />, label: "Khoa", value: userData.khoa });
+    if (userData.khoa) infoItems.push({ icon: <FiBook />, label: "Khoa", value: userData.vaiTro === "GiangVien" ? getKhoaFull(userData.khoa) : userData.khoa });
 
     return (
-        <div style={{ padding: 24, maxWidth: 700, margin: "0 auto" }}>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1a1a2e", marginBottom: 20 }}>👤 Thông tin cá nhân</h1>
-
+        <div style={{ maxWidth: 850, padding: 24, margin: "auto" }}>
+            <Header
+                title={
+                    <>
+                    <FiUser style={{ marginRight: 8 }} /> Thông tin cá nhân
+                    </>
+                }
+            />
             <div style={{ background: "#fff", borderRadius: 14, padding: 24, boxShadow: "0 2px 8px rgba(0,0,0,0.06)", marginBottom: 24 }}>
                 {infoItems.map((item, i) => (
                     <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: i < infoItems.length - 1 ? "1px solid #f0f0f0" : "none" }}>
-                        <span style={{ color: "#667eea", fontSize: 18 }}>{item.icon}</span>
+                        <span style={{ color: "#0056b3", fontSize: 18 }}>{item.icon}</span>
                         <span style={{ color: "#888", minWidth: 120, fontSize: 14 }}>{item.label}</span>
                         <span style={{ fontWeight: 600, color: "#333", fontSize: 15 }}>{item.value || "-"}</span>
                     </div>
@@ -51,7 +68,7 @@ export default function ProfilePage() {
             </div>
 
             <div style={{ background: "#fff", borderRadius: 14, padding: 24, boxShadow: "0 2px 8px rgba(0,0,0,0.06)" }}>
-                <h2 style={{ fontSize: 17, fontWeight: 700, color: "#1a1a2e", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
+                <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a1a2e", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
                     <FiLock /> Đổi mật khẩu
                 </h2>
                 <form onSubmit={handleChangePw}>

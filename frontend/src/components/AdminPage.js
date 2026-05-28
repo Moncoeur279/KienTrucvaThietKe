@@ -3,7 +3,7 @@ import Header from "./Header";
 import apiClient from "../services/apiClient";
 import {
     FiPlus, FiEdit2, FiLock, FiUnlock, FiKey,
-    FiSearch, FiFilter, FiX, FiUser, FiUsers
+    FiSearch, FiFilter, FiX, FiUser, FiUsers, FiAlertCircle
 } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
@@ -15,11 +15,18 @@ export default function AdminPage() {
     // Filters
     const [searchTerm, setSearchTerm] = useState("");
     const [filterRole, setFilterRole] = useState("");
+    const [filterClass, setFilterClass] = useState("");
+    const [filterFaculty, setFilterFaculty] = useState("");
 
     // Modal
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState("create"); // "create" | "edit"
     const [editingAccount, setEditingAccount] = useState(null);
+
+    // Reset password modal state
+    const [showResetModal, setShowResetModal] = useState(false);
+    const [resetTargetAccount, setResetTargetAccount] = useState(null);
+    const [resetNewPassword, setResetNewPassword] = useState("");
 
     // Form fields
     const [formTenTK, setFormTenTK] = useState("");
@@ -52,6 +59,17 @@ export default function AdminPage() {
         fetchAccounts();
     }, [fetchAccounts]);
 
+    // Extract unique classes and faculties for filters
+    const classOptions = [...new Set(accounts
+        .map(a => a.sinhVien?.lop)
+        .filter(Boolean)
+    )].sort();
+
+    const facultyOptions = [...new Set(accounts
+        .map(a => a.giangVien?.khoa)
+        .filter(Boolean)
+    )].sort();
+
     // Filter logic
     const filteredAccounts = accounts.filter((acc) => {
         const matchSearch =
@@ -63,7 +81,11 @@ export default function AdminPage() {
 
         const matchRole = !filterRole || acc.vaiTro === filterRole;
 
-        return matchSearch && matchRole;
+        const matchClass = !filterClass || (acc.vaiTro === "SinhVien" && acc.sinhVien?.lop === filterClass);
+
+        const matchFaculty = !filterFaculty || (acc.vaiTro === "GiangVien" && acc.giangVien?.khoa === filterFaculty);
+
+        return matchSearch && matchRole && matchClass && matchFaculty;
     });
 
     // Stats
@@ -206,14 +228,30 @@ export default function AdminPage() {
     };
 
     // Reset password
-    const handleResetPassword = async (account) => {
-        if (!window.confirm(`Reset mật khẩu tài khoản "${account.tenTaiKhoan}" về "123456"?`)) return;
+    const handleResetPasswordClick = (account) => {
+        setResetTargetAccount(account);
+        setResetNewPassword("123456");
+        setShowResetModal(true);
+    };
+
+    const handleConfirmResetPassword = async (e) => {
+        e.preventDefault();
+        if (!resetTargetAccount) return;
+        if (!resetNewPassword.trim()) {
+            alert("Mật khẩu không được để trống.");
+            return;
+        }
 
         try {
-            const res = await apiClient.put(`/api/admin/accounts/${account.id}/reset-password`, {});
+            const res = await apiClient.put(`/api/admin/accounts/${resetTargetAccount.id}/reset-password`, {
+                newPassword: resetNewPassword.trim()
+            });
             const data = await res.json();
             if (res.ok) {
                 alert("✅ " + data.message);
+                setShowResetModal(false);
+                setResetTargetAccount(null);
+                setResetNewPassword("");
             } else {
                 alert("❌ " + (data.message || "Lỗi."));
             }
@@ -250,6 +288,12 @@ export default function AdminPage() {
     const getDisplayCode = (account) => {
         if (account.sinhVien) return account.sinhVien.mssv;
         if (account.giangVien) return account.giangVien.maGV;
+        return "-";
+    };
+
+    const getClassOrFaculty = (account) => {
+        if (account.vaiTro === "SinhVien") return account.sinhVien?.lop || "-";
+        if (account.vaiTro === "GiangVien") return account.giangVien?.khoa || "-";
         return "-";
     };
 
@@ -311,13 +355,39 @@ export default function AdminPage() {
                     </div>
                     <div className="filter-box">
                         <FiFilter className="filter-icon" />
-                        <select value={filterRole} onChange={(e) => setFilterRole(e.target.value)}>
+                        <select value={filterRole} onChange={(e) => {
+                            setFilterRole(e.target.value);
+                            setFilterClass("");
+                            setFilterFaculty("");
+                        }}>
                             <option value="">Tất cả vai trò</option>
                             <option value="Admin">Admin</option>
                             <option value="GiangVien">Giảng viên</option>
                             <option value="SinhVien">Sinh viên</option>
                         </select>
                     </div>
+                    {(!filterRole || filterRole === "SinhVien") && classOptions.length > 0 && (
+                        <div className="filter-box">
+                            <FiFilter className="filter-icon" />
+                            <select value={filterClass} onChange={(e) => setFilterClass(e.target.value)}>
+                                <option value="">Tất cả lớp của SV</option>
+                                {classOptions.map(c => (
+                                    <option key={c} value={c}>{c}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                    {(!filterRole || filterRole === "GiangVien") && facultyOptions.length > 0 && (
+                        <div className="filter-box">
+                            <FiFilter className="filter-icon" />
+                            <select value={filterFaculty} onChange={(e) => setFilterFaculty(e.target.value)}>
+                                <option value="">Tất cả khoa của GV</option>
+                                {facultyOptions.map(f => (
+                                    <option key={f} value={f}>{f}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
                 </div>
                 <button className="btn-create" onClick={openCreateModal}>
                     <FiPlus /> Tạo tài khoản
@@ -325,7 +395,7 @@ export default function AdminPage() {
             </div>
 
             {/* Error */}
-            {error && <div className="admin-error">⚠️ {error}</div>}
+            {error && <div className="admin-error"><FiAlertCircle className="error-icon" /> {error}</div>}
 
             {/* Table */}
             <div className="admin-table-wrapper">
@@ -335,62 +405,66 @@ export default function AdminPage() {
                     <table className="admin-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Tên tài khoản</th>
-                                <th>Họ tên</th>
-                                <th>Mã SV/GV</th>
-                                <th>Vai trò</th>
-                                <th>Trạng thái</th>
-                                <th>Thao tác</th>
+                                <th className="col-id">ID</th>
+                                <th className="col-username">Tên tài khoản</th>
+                                <th className="col-fullname">Họ tên</th>
+                                <th className="col-code">Mã SV/GV</th>
+                                <th className="col-role">Vai trò</th>
+                                <th className="col-class-faculty">Lớp/Khoa</th>
+                                <th className="col-status">Trạng thái</th>
+                                <th className="col-actions">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredAccounts.length > 0 ? (
                                 filteredAccounts.map((acc) => (
                                     <tr key={acc.id} className={acc.trangThai === "BiKhoa" ? "row-locked" : ""}>
-                                        <td>{acc.id}</td>
-                                        <td className="td-username">{acc.tenTaiKhoan}</td>
-                                        <td>{getDisplayName(acc)}</td>
-                                        <td>{getDisplayCode(acc)}</td>
-                                        <td>
+                                        <td className="col-id">{acc.id}</td>
+                                        <td className="col-username td-username">{acc.tenTaiKhoan}</td>
+                                        <td className="col-fullname">{getDisplayName(acc)}</td>
+                                        <td className="col-code">{getDisplayCode(acc)}</td>
+                                        <td className="col-role">
                                             <span className={`role-badge ${getRoleBadgeClass(acc.vaiTro)}`}>
                                                 {getRoleLabel(acc.vaiTro)}
                                             </span>
                                         </td>
-                                        <td>
+                                        <td className="col-class-faculty">{getClassOrFaculty(acc)}</td>
+                                        <td className="col-status">
                                             <span className={`status-badge ${acc.trangThai === "HoatDong" ? "status-active" : "status-locked"}`}>
                                                 {acc.trangThai === "HoatDong" ? "Hoạt động" : "Bị khóa"}
                                             </span>
                                         </td>
-                                        <td className="td-actions">
-                                            <button
-                                                className="action-btn btn-action-edit"
-                                                onClick={() => openEditModal(acc)}
-                                                title="Sửa"
-                                            >
-                                                <FiEdit2 />
-                                            </button>
-                                            <button
-                                                className={`action-btn ${acc.trangThai === "HoatDong" ? "btn-action-lock" : "btn-action-unlock"}`}
-                                                onClick={() => handleToggleStatus(acc)}
-                                                title={acc.trangThai === "HoatDong" ? "Khóa" : "Mở khóa"}
-                                            >
-                                                {acc.trangThai === "HoatDong" ? <FiLock /> : <FiUnlock />}
-                                            </button>
-                                            <button
-                                                className="action-btn btn-action-reset"
-                                                onClick={() => handleResetPassword(acc)}
-                                                title="Reset mật khẩu"
-                                            >
-                                                <FiKey />
-                                            </button>
+                                        <td className="col-actions">
+                                            <div className="td-actions-wrapper">
+                                                <button
+                                                    className="action-btn btn-action-edit"
+                                                    onClick={() => openEditModal(acc)}
+                                                    title="Sửa"
+                                                >
+                                                    <FiEdit2 />
+                                                </button>
+                                                <button
+                                                    className={`action-btn ${acc.trangThai === "HoatDong" ? "btn-action-lock" : "btn-action-unlock"}`}
+                                                    onClick={() => handleToggleStatus(acc)}
+                                                    title={acc.trangThai === "HoatDong" ? "Khóa" : "Mở khóa"}
+                                                >
+                                                    {acc.trangThai === "HoatDong" ? <FiLock /> : <FiUnlock />}
+                                                </button>
+                                                <button
+                                                    className="action-btn btn-action-reset"
+                                                    onClick={() => handleResetPasswordClick(acc)}
+                                                    title="Reset mật khẩu"
+                                                >
+                                                    <FiKey />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="7" className="no-data">
-                                        {searchTerm || filterRole
+                                    <td colSpan="8" className="no-data">
+                                        {searchTerm || filterRole || filterClass || filterFaculty
                                             ? "Không tìm thấy tài khoản phù hợp."
                                             : "Chưa có tài khoản nào."}
                                     </td>
@@ -547,6 +621,35 @@ export default function AdminPage() {
                                             ? "Tạo tài khoản"
                                             : "Lưu thay đổi"}
                                 </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Reset Mật khẩu */}
+            {showResetModal && resetTargetAccount && (
+                <div className="modal-overlay" onClick={() => { setShowResetModal(false); setResetTargetAccount(null); }}>
+                    <div className="modal-content modal-reset-width" onClick={e => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Đặt lại mật khẩu</h2>
+                            <button className="modal-close" onClick={() => { setShowResetModal(false); setResetTargetAccount(null); }}><FiX /></button>
+                        </div>
+                        <form onSubmit={handleConfirmResetPassword} className="modal-form">
+                            <p className="reset-account-info">Tài khoản: <b>{resetTargetAccount.tenTaiKhoan}</b></p>
+                            <div className="form-group">
+                                <label>Mật khẩu mới <span className="required">*</span></label>
+                                <input
+                                    type="text"
+                                    value={resetNewPassword}
+                                    onChange={e => setResetNewPassword(e.target.value)}
+                                    placeholder="Nhập mật khẩu mới..."
+                                    required
+                                />
+                            </div>
+                            <div className="modal-actions">
+                                <button type="button" className="btn-cancel" onClick={() => { setShowResetModal(false); setResetTargetAccount(null); }}>Hủy</button>
+                                <button type="submit" className="btn-submit">Xác nhận</button>
                             </div>
                         </form>
                     </div>

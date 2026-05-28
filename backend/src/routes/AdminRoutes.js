@@ -27,6 +27,7 @@ router.delete("/monhoc/:maMH/tienquyet/:maMHTQ", (req, res) => MonHocController.
 router.get("/lophp", (req, res) => LopHPController.getAll(req, res));
 router.post("/lophp", (req, res) => LopHPController.create(req, res));
 router.put("/lophp/:maLopHP", (req, res) => LopHPController.update(req, res));
+router.get("/lophp/:maLopHP/sinhvien", (req, res) => LopHPController.getStudentsInClass(req, res));
 
 // === Danh sách GV/MH (cho dropdown) ===
 router.get("/giangvien", (req, res) => LopHPController.getAllGiangVien(req, res));
@@ -34,5 +35,15 @@ router.get("/monhoc-list", (req, res) => LopHPController.getAllMonHoc(req, res))
 
 // === Nhật ký hệ thống ===
 router.get("/nhatky", (req, res) => LopHPController.getNhatKy(req, res));
+
+// === Chương trình đào tạo ===
+const CurriculumController = require("../controllers/CurriculumController");
+router.get("/ctdt", (req, res) => CurriculumController.getAll(req, res));
+router.get("/ctdt/subject-semesters", (req, res) => CurriculumController.getSubjectSemesters(req, res));
+router.get("/ctdt/:id", (req, res) => CurriculumController.getDetail(req, res));
+router.post("/ctdt", (req, res) => CurriculumController.create(req, res));
+router.delete("/ctdt/:id", (req, res) => CurriculumController.delete(req, res));
+router.post("/ctdt/:id/monhoc", (req, res) => CurriculumController.addSubject(req, res));
+router.delete("/ctdt/:id/monhoc/:maMH", (req, res) => CurriculumController.removeSubject(req, res));
 
 module.exports = router;

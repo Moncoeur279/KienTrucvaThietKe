@@ -37,12 +37,58 @@ class LopHPRepository {
     }
 
     async getNhatKy(limit = 100, offset = 0) {
+        const { Op } = require("sequelize");
         return await db.NhatKyHeThong.findAndCountAll({
             include: [{ model: db.Account, attributes: ["id", "tenTaiKhoan", "vaiTro"] }],
+            where: {
+                [Op.or]: [
+                    { "$Account.vaiTro$": "Admin" },
+                    {
+                        [Op.and]: [
+                            { "$Account.vaiTro$": "GiangVien" },
+                            { hanhDong: { [Op.in]: ["Công bố điểm", "Hủy công bố điểm"] } }
+                        ]
+                    }
+                ]
+            },
             order: [["thoiGian", "DESC"]],
             limit,
             offset,
         });
+    }
+
+    async findConflictRoom(params) {
+        const { Op } = require("sequelize");
+        const { hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, excludeMaLopHP } = params;
+        const where = {
+            hocKy,
+            namHoc,
+            phongHoc,
+            thu,
+            tietBatDau: { [Op.lte]: tietKetThuc },
+            tietKetThuc: { [Op.gte]: tietBatDau }
+        };
+        if (excludeMaLopHP) {
+            where.maLopHP = { [Op.ne]: excludeMaLopHP };
+        }
+        return await db.LopHP.findOne({ where });
+    }
+
+    async findConflictTeacher(params) {
+        const { Op } = require("sequelize");
+        const { hocKy, namHoc, maGV, thu, tietBatDau, tietKetThuc, excludeMaLopHP } = params;
+        const where = {
+            hocKy,
+            namHoc,
+            maGV,
+            thu,
+            tietBatDau: { [Op.lte]: tietKetThuc },
+            tietKetThuc: { [Op.gte]: tietBatDau }
+        };
+        if (excludeMaLopHP) {
+            where.maLopHP = { [Op.ne]: excludeMaLopHP };
+        }
+        return await db.LopHP.findOne({ where });
     }
 }
 

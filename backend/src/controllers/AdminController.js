@@ -23,6 +23,13 @@ class AdminController {
     async createAccount(req, res) {
         try {
             const result = await AdminService.createAccount(req.body);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Tạo tài khoản",
+                "Account",
+                `Tạo tài khoản "${result.tenTaiKhoan}" với vai trò ${result.vaiTro}`
+            );
             return res.status(201).json({
                 message: "Tạo tài khoản thành công.",
                 account: result,
@@ -44,6 +51,13 @@ class AdminController {
         try {
             const { id } = req.params;
             const result = await AdminService.updateAccount(parseInt(id), req.body);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Sửa tài khoản",
+                "Account",
+                `Cập nhật tài khoản "${result.tenTaiKhoan}" (ID: ${id})`
+            );
             return res.json({
                 message: "Cập nhật tài khoản thành công.",
                 account: result,
@@ -66,6 +80,14 @@ class AdminController {
             const { id } = req.params;
             const result = await AdminService.toggleAccountStatus(parseInt(id));
             const action = result.trangThai === "BiKhoa" ? "khóa" : "mở khóa";
+            const actionLabel = result.trangThai === "BiKhoa" ? "Khóa tài khoản" : "Mở khóa tài khoản";
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                actionLabel,
+                "Account",
+                `Đã ${action} tài khoản "${result.tenTaiKhoan}"`
+            );
             return res.json({
                 message: `Đã ${action} tài khoản "${result.tenTaiKhoan}".`,
                 account: result,
@@ -89,6 +111,13 @@ class AdminController {
             const { id } = req.params;
             const { newPassword } = req.body || {};
             const result = await AdminService.resetPassword(parseInt(id), newPassword);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Reset mật khẩu",
+                "Account",
+                `Reset mật khẩu tài khoản "${result.tenTaiKhoan}"`
+            );
             return res.json(result);
         } catch (err) {
             console.error("Lỗi reset mật khẩu:", err.message || err);

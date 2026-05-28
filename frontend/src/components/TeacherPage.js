@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import apiClient from "../services/apiClient";
-import { FiSave, FiCheckCircle, FiXCircle, FiBookOpen } from "react-icons/fi";
+import { FiSave, FiCheckCircle, FiXCircle, FiBookOpen, FiCheck, FiFileText } from "react-icons/fi";
 import "../styles/TeacherPage.css";
 
 // Client-side grade calculation
@@ -27,13 +27,29 @@ export default function TeacherPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [dirty, setDirty] = useState(false);
+    const [selectedSemester, setSelectedSemester] = useState("");
+    const [selectedSubject, setSelectedSubject] = useState("");
 
     const fetchClasses = useCallback(async () => {
         try {
             setLoading(true);
             const res = await apiClient.get("/api/teacher/my-classes");
             const data = await res.json();
-            setClasses(data.classes || []);
+            const fetchedClasses = data.classes || [];
+            setClasses(fetchedClasses);
+
+            // Tự động chọn học kỳ mới nhất có lớp dạy
+            if (fetchedClasses.length > 0) {
+                const uniqueSemesters = Array.from(
+                    new Map(fetchedClasses.map(c => [`${c.namHoc}_${c.hocKy}`, { namHoc: c.namHoc, hocKy: c.hocKy }])).values()
+                ).sort((a, b) => {
+                    if (a.namHoc !== b.namHoc) return b.namHoc.localeCompare(a.namHoc);
+                    return b.hocKy - a.hocKy;
+                });
+                if (uniqueSemesters.length > 0) {
+                    setSelectedSemester(`${uniqueSemesters[0].namHoc}_${uniqueSemesters[0].hocKy}`);
+                }
+            }
         } catch (err) { console.error(err); }
         finally { setLoading(false); }
     }, []);
@@ -102,7 +118,53 @@ export default function TeacherPage() {
         } catch (err) { alert("🚫 Lỗi."); }
     };
 
-    const selectedCls = classes.find(c => c.maLopHP === selectedClass);
+    //const selectedCls = classes.find(c => c.maLopHP === selectedClass);
+
+    // Trích xuất danh sách học kỳ duy nhất của GV này, sắp xếp mới nhất lên đầu
+    const semesters = Array.from(
+        new Map(classes.map(c => [`${c.namHoc}_${c.hocKy}`, { namHoc: c.namHoc, hocKy: c.hocKy }])).values()
+    ).sort((a, b) => {
+        if (a.namHoc !== b.namHoc) return b.namHoc.localeCompare(a.namHoc);
+        return b.hocKy - a.hocKy;
+    });
+
+    // Lọc lớp theo học kỳ trước
+    const filteredBySemesterClasses = selectedSemester
+        ? classes.filter(c => `${c.namHoc}_${c.hocKy}` === selectedSemester)
+        : classes;
+
+    // Trích xuất danh sách môn học duy nhất thuộc học kỳ đã chọn
+    const subjects = Array.from(
+        new Map(filteredBySemesterClasses.map(c => [c.maMH, { maMH: c.maMH, tenMH: c.tenMH }])).values()
+    );
+
+    // Lọc lớp HP dựa theo cả học kỳ và môn học đã chọn
+    const filteredClasses = filteredBySemesterClasses.filter(c => {
+        if (selectedSubject && c.maMH !== selectedSubject) return false;
+        return true;
+    });
+
+    const handleSemesterChange = (sem) => {
+        setSelectedSemester(sem);
+        setSelectedSubject(""); // Reset môn học khi đổi kỳ học
+        setSelectedClass(null);
+        setClassInfo(null);
+        setStudents([]);
+    };
+
+    const handleSubjectChange = (subjectCode) => {
+        setSelectedSubject(subjectCode);
+        if (subjectCode) {
+            const hasClassInSubject = filteredBySemesterClasses.some(
+                c => c.maLopHP === selectedClass && c.maMH === subjectCode
+            );
+            if (!hasClassInSubject) {
+                setSelectedClass(null);
+                setClassInfo(null);
+                setStudents([]);
+            }
+        }
+    };
 
     return (
         <div className="teacher-page">
@@ -112,10 +174,30 @@ export default function TeacherPage() {
 
             {/* Class selector */}
             <div className="class-selector">
-                <label>Chọn lớp HP:</label>
-                <select value={selectedClass || ""} onChange={e => e.target.value && loadStudents(e.target.value)}>
+                <label>Học kỳ:</label>
+                <select className="semester-select" value={selectedSemester} onChange={e => handleSemesterChange(e.target.value)}>
+                    <option value="">-- Tất cả học kỳ --</option>
+                    {semesters.map(s => (
+                        <option key={`${s.namHoc}_${s.hocKy}`} value={`${s.namHoc}_${s.hocKy}`}>
+                            HK{s.hocKy} ({s.namHoc})
+                        </option>
+                    ))}
+                </select>
+
+                <label className="class-label">Môn học:</label>
+                <select className="subject-select" value={selectedSubject} onChange={e => handleSubjectChange(e.target.value)}>
+                    <option value="">-- Tất cả môn học --</option>
+                    {subjects.map(sub => (
+                        <option key={sub.maMH} value={sub.maMH}>
+                            {sub.maMH} — {sub.tenMH}
+                        </option>
+                    ))}
+                </select>
+
+                <label className="class-label">Lớp HP:</label>
+                <select className="class-select" value={selectedClass || ""} onChange={e => e.target.value ? loadStudents(e.target.value) : (setSelectedClass(null), setClassInfo(null), setStudents([]))}>
                     <option value="">-- Chọn lớp --</option>
-                    {classes.map(c => (
+                    {filteredClasses.map(c => (
                         <option key={c.maLopHP} value={c.maLopHP}>
                             {c.maLopHP} — {c.tenMH} (HK{c.hocKy} {c.namHoc})
                         </option>
@@ -130,9 +212,17 @@ export default function TeacherPage() {
                         <span className="info-chip">{classInfo.tenMH}</span>
                         <span className="info-chip">HK{classInfo.hocKy} — {classInfo.namHoc}</span>
                         <span className="info-chip">{classInfo.soTinChi} TC</span>
-                        <span className="info-chip">CC:{Math.round((classInfo.tyLeCC||0)*100)}% | GK:{Math.round((classInfo.tyLeGK||0)*100)}% | CK:{Math.round((classInfo.tyLeCK||0)*100)}%</span>
+                        <span className="info-chip">CC:{Math.round((classInfo.tyLeCC || 0) * 100)}% | GK:{Math.round((classInfo.tyLeGK || 0) * 100)}% | CK:{Math.round((classInfo.tyLeCK || 0) * 100)}%</span>
                         <span className={`info-chip ${classInfo.published ? "chip-published" : "chip-draft"}`}>
-                            {classInfo.published ? "✅ Đã công bố" : "📝 Chưa công bố"}
+                            {classInfo.published ? (
+                                <>
+                                    <FiCheck size={14} /> Đã công bố
+                                </>
+                            ) : (
+                                <>
+                                    <FiFileText size={14} /> Chưa công bố
+                                </>
+                            )}
                         </span>
                     </div>
                     <div className="info-actions">
@@ -155,7 +245,7 @@ export default function TeacherPage() {
             {/* Score table */}
             {selectedClass && (
                 <div className="score-table-wrap">
-                    {loading ? <p style={{ textAlign: "center", padding: 40, color: "#888" }}>Đang tải...</p> : (
+                    {loading ? <p className="table-loading-text">Đang tải...</p> : (
                         <table className="score-table">
                             <thead>
                                 <tr>
@@ -186,11 +276,11 @@ export default function TeacherPage() {
                                                 value={s.diemCK ?? ""} onChange={e => handleScoreChange(idx, "diemCK", e.target.value)} />
                                         </td>
                                         <td className="td-final">{s.diemTB != null ? s.diemTB.toFixed(2) : "-"}</td>
-                                        <td><span className={`grade-badge grade-${(s.xepLoai||"").replace("+","p")}`}>{s.xepLoai || "-"}</span></td>
+                                        <td><span className={`grade-badge grade-${(s.xepLoai || "").replace("+", "p")}`}>{s.xepLoai || "-"}</span></td>
                                         <td>{s.diem4 != null && s.diem4 !== "-" ? s.diem4.toFixed(1) : "-"}</td>
                                     </tr>
                                 )) : (
-                                    <tr><td colSpan="10" style={{ textAlign: "center", padding: 30, color: "#999" }}>Chưa có sinh viên nào trong lớp.</td></tr>
+                                    <tr><td colSpan="10" className="table-empty-cell">Chưa có sinh viên nào trong lớp.</td></tr>
                                 )}
                             </tbody>
                         </table>
@@ -202,7 +292,7 @@ export default function TeacherPage() {
                 <div className="empty-state">
                     <FiBookOpen size={48} />
                     <h2>Chọn lớp học phần</h2>
-                    <p>Chọn một lớp HP ở dropdown trên để xem danh sách và nhập điểm.</p>
+                    <p>Hãy chọn một lớp để xem danh sách và nhập điểm.</p>
                 </div>
             )}
         </div>

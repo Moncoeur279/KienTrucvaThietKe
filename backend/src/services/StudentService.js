@@ -7,29 +7,44 @@ class StudentService {
 
       if (!sinhVien) return null;
 
-      // Chỉ trả điểm đã công bố cho sinh viên
-      const published = sinhVien.Diems.filter(d => d.TrangThai === "DaCongBo");
+      const diemDaCongBoMap = new Map();
+      if (sinhVien.Diems) {
+        sinhVien.Diems.forEach((d) => {
+          if (d.TrangThai === "DaCongBo") {
+            diemDaCongBoMap.set(d.maLopHP, d);
+          }
+        });
+      }
 
       const getGPA4 = (letter) => {
         const map = { A: 4.0, "B+": 3.5, B: 3.0, "C+": 2.5, C: 2.0, "D+": 1.5, D: 1.0, F: 0 };
         return map[letter] ?? null;
       };
 
-      const result = published.map((d) => ({
-        maLopHP: d.maLopHP,
-        hocKi: d.LopHP?.hocKy || d.LopHP?.hocKi || "-",
-        namHoc: d.LopHP?.namHoc || "-",
-        maMH: d.LopHP?.MonHoc?.maMH || "-",
-        tenMH: d.LopHP?.MonHoc?.tenMH || "-",
-        soTinChi: d.LopHP?.MonHoc?.soTinChi || 0,
-        diemCC: d.diemCC ?? null,
-        diemGK: d.diemGK ?? null,
-        diemCK: d.diemCK ?? null,
-        diemTB: d.diemTB ?? null,
-        xepLoai: d.XepLoai ?? "-",
-        diem4: getGPA4(d.XepLoai),
-        trangThai: d.TrangThai ?? "ChuaCongBo",
-      }));
+      const danhSachDangKy = sinhVien.DangKyHocs || [];
+      
+      const result = danhSachDangKy.map((dk) => {
+        const lopHP = dk.LopHP;
+        const monHoc = lopHP?.MonHoc;
+       
+        const diemCoSan = diemDaCongBoMap.get(dk.maLopHP);
+
+        return {
+          maLopHP: dk.maLopHP,
+          hocKi: lopHP?.hocKy || lopHP?.hocKi || "-",
+          namHoc: lopHP?.namHoc || "-",
+          maMH: monHoc?.maMH || "-",
+          tenMH: monHoc?.tenMH || "-",
+          soTinChi: monHoc?.soTinChi || 0,
+          diemCC: diemCoSan ? (diemCoSan.diemCC ?? null) : null,
+          diemGK: diemCoSan ? (diemCoSan.diemGK ?? null) : null,
+          diemCK: diemCoSan ? (diemCoSan.diemCK ?? null) : null,
+          diemTB: diemCoSan ? (diemCoSan.diemTB ?? null) : null,
+          xepLoai: diemCoSan ? (diemCoSan.XepLoai || "-") : "-",
+          diem4: diemCoSan ? getGPA4(diemCoSan.XepLoai) : null,
+          trangThai: diemCoSan ? "DaCongBo" : "ChuaCongBo",
+        };
+      });
 
       return {
         hoTen: sinhVien.hoTen,

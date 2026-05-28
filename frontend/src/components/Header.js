@@ -4,10 +4,10 @@ import "../styles/Header.css";
 const Header = ({ title, subtitle }) => {
     const navigate = useNavigate();
 
-    const handleLogout = () => {
+/*    const handleLogout = () => {
         localStorage.clear();
         navigate("/login");
-    };
+    }; */
 
     return (
         <header className="grade-header">
@@ -17,7 +17,6 @@ const Header = ({ title, subtitle }) => {
                     <p className="subtitle">{subtitle}</p>
                 </div>
             </div>
-            <button className="btn-logout" onClick={handleLogout}>Đăng xuất</button>
         </header>
     );
 };

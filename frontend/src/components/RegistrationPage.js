@@ -1,23 +1,47 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
-import { FiBookOpen, FiCheck, FiX, FiClock, FiAlertCircle } from "react-icons/fi";
+import { FiBookOpen, FiCheck, FiX, FiClock, FiAlertCircle, FiList } from "react-icons/fi";
 import "../styles/RegistrationPage.css";
+
+// Dynamic curriculum loaded from database
 
 export default function RegistrationPage() {
     const userData = JSON.parse(localStorage.getItem("userData")) || {};
     const mssv = userData.mssv || "";
     const hoTen = userData.hoTen || "";
+    const isFinishedCohort = (parseInt(userData.khoaHoc) || 2022) <= 2022;
 
     const [activeDot, setActiveDot] = useState(null);
     const [classes, setClasses] = useState([]);
     const [registered, setRegistered] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
+    const [showAllClasses, setShowAllClasses] = useState(isFinishedCohort);
+    const [curriculumSubjects, setCurriculumSubjects] = useState([]);
+
+    // Calculate student dynamic curriculum semester based on cohort and active dot
+    let svSemester = 1;
+    if (activeDot && activeDot.namHoc) {
+        const startYear = parseInt(activeDot.namHoc.split("-")[0]);
+        const studentCohort = parseInt(userData.khoaHoc) || 2022;
+        if (!isNaN(startYear)) {
+            svSemester = (startYear - studentCohort) * 2 + parseInt(activeDot.hocKy || 1);
+        }
+    }
+    if (svSemester < 1) svSemester = 1;
+    if (svSemester > 8) svSemester = 8;
 
     const fetchData = useCallback(async () => {
         try {
             setLoading(true);
+            // Lấy chương trình đào tạo của SV
+            const curRes = await apiClient.get("/api/student/curriculum");
+            const curData = await curRes.json();
+            if (curRes.ok) {
+                setCurriculumSubjects(curData.subjects || []);
+            }
+
             // Lấy đợt ĐK đang mở
             const dotRes = await apiClient.get("/api/dangkyhoc/dot/active");
             const dotData = await dotRes.json();
@@ -65,16 +89,9 @@ export default function RegistrationPage() {
     const handleUnregister = async (maLopHP) => {
         if (!window.confirm("Xác nhận hủy đăng ký lớp này?")) return;
         try {
-            const response = await fetch("http://localhost:3030/api/dangkyhoc/unregister", {
-                method: "DELETE",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${localStorage.getItem("token")}`,
-                },
-                body: JSON.stringify({ mssv, maLopHP }),
-            });
-            const data = await response.json();
-            if (response.ok) {
+            const res = await apiClient.delete("/api/dangkyhoc/unregister", { mssv, maLopHP });
+            const data = await res.json();
+            if (res.ok) {
                 alert("✅ " + data.message);
                 fetchData();
             } else {
@@ -90,14 +107,26 @@ export default function RegistrationPage() {
         return days[thu] || `Thứ ${thu}`;
     };
 
-    const filteredClasses = classes.filter(c =>
-        (c.tenMH || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (c.maMH || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (c.maLopHP || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (c.giangVien || "").toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const semesterSubjects = curriculumSubjects
+        .filter(s => s.hocKyGoiY === svSemester)
+        .map(s => s.maMH);
 
-    if (loading) return <p style={{ textAlign: "center", padding: 40 }}>Đang tải...</p>;
+    const filteredClasses = classes.filter(c => {
+        const matchesSearch =
+            (c.tenMH || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (c.maMH || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (c.maLopHP || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (c.giangVien || "").toLowerCase().includes(searchTerm.toLowerCase());
+
+        if (!matchesSearch) return false;
+
+        if (!showAllClasses) {
+            return semesterSubjects.includes(c.maMH);
+        }
+        return true;
+    });
+
+    if (loading) return <p className="loading-centered">Đang tải...</p>;
 
     return (
         <div className="reg-page">
@@ -126,39 +155,86 @@ export default function RegistrationPage() {
                     {/* Registered section */}
                     {registered.length > 0 && (
                         <div className="reg-section">
-                            <h2 className="section-title">📋 Môn đã đăng ký</h2>
-                            <div className="reg-cards">
-                                {registered.map((r) => (
-                                    <div key={r.maLopHP} className="reg-card registered-card">
-                                        <div className="reg-card-top">
-                                            <span className="reg-card-code">{r.maLopHP}</span>
-                                            <button className="btn-unreg" onClick={() => handleUnregister(r.maLopHP)} title="Hủy ĐK">
-                                                <FiX />
-                                            </button>
-                                        </div>
-                                        <h3>{r.tenMH}</h3>
-                                        <div className="reg-card-details">
-                                            <span>{r.soTinChi} TC</span>
-                                            <span>{r.giangVien}</span>
-                                            {r.thu && <span>{getThuLabel(r.thu)}, Tiết {r.tietBatDau}-{r.tietKetThuc}</span>}
-                                        </div>
-                                    </div>
-                                ))}
+                            <h2 className="section-title">
+                                <FiList className="icon-margin" /> Môn đã đăng ký
+                            </h2>
+                            <div className="reg-table-wrap">
+                                <table className="reg-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã lớp HP</th>
+                                            <th>Mã MH</th>
+                                            <th>Tên môn học</th>
+                                            <th>TC</th>
+                                            <th>Giảng viên</th>
+                                            <th>Lịch học</th>
+                                            <th>Phòng</th>
+                                            <th className="th-center">Hủy chọn</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {registered.map((r) => (
+                                            <tr key={r.maLopHP}>
+                                                <td className="td-bold">{r.maLopHP}</td>
+                                                <td>{r.maMH}</td>
+                                                <td>{r.tenMH}</td>
+                                                <td>{r.soTinChi} TC</td>
+                                                <td>{r.giangVien}</td>
+                                                <td>{r.thu ? `${getThuLabel(r.thu)}, T${r.tietBatDau}-${r.tietKetThuc}` : "-"}</td>
+                                                <td>{r.phongHoc || "-"}</td>
+                                                <td className="td-center">
+                                                    <button
+                                                        className="btn-unreg-action"
+                                                        onClick={() => handleUnregister(r.maLopHP)}
+                                                        title="Hủy đăng ký"
+                                                    >
+                                                        <FiX />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr className="reg-table-summary">
+                                            <td colSpan="3" className="summary-label">Tổng số tín chỉ đã đăng ký:</td>
+                                            <td className="summary-value" colSpan="5">
+                                                <strong>{totalCredits}</strong> / {activeDot.soTinChiToiDa || "25"} TC
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
                             </div>
                         </div>
                     )}
 
                     {/* Available classes */}
                     <div className="reg-section">
-                        <div className="section-header">
-                            <h2 className="section-title">📚 Danh sách lớp học phần</h2>
-                            <input
-                                className="reg-search"
-                                type="text"
-                                placeholder="Tìm môn, mã lớp, giảng viên..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
+                        <div className="section-header classes-section-header">
+                            <div className="header-title-container">
+                                <h2 className="section-title title-no-margin">
+                                    <FiBookOpen className="icon-margin" /> Danh sách lớp học phần
+                                </h2>
+                            </div>
+                            <div className="header-actions-container">
+                                {!isFinishedCohort && (
+                                    <label className="show-all-label">
+                                        <input
+                                            type="checkbox"
+                                            checked={showAllClasses}
+                                            onChange={(e) => setShowAllClasses(e.target.checked)}
+                                            className="show-all-checkbox"
+                                        />
+                                        Hiển thị toàn bộ lớp đang mở
+                                    </label>
+                                )}
+                                <input
+                                    className="reg-search"
+                                    type="text"
+                                    placeholder="Tìm môn, mã lớp, giảng viên..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
                         </div>
                         <div className="reg-table-wrap">
                             <table className="reg-table">
@@ -172,7 +248,7 @@ export default function RegistrationPage() {
                                         <th>Lịch học</th>
                                         <th>Phòng</th>
                                         <th>Sĩ số</th>
-                                        <th>Thao tác</th>
+                                        <th className="th-center">Chọn ĐK</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -193,21 +269,36 @@ export default function RegistrationPage() {
                                                         {c.siSoHienTai}/{c.siSoToiDa || "∞"}
                                                     </span>
                                                 </td>
-                                                <td>
-                                                    {isReg ? (
-                                                        <span className="status-registered"><FiCheck /> Đã ĐK</span>
-                                                    ) : isFull ? (
-                                                        <span className="status-full">Hết chỗ</span>
-                                                    ) : (
-                                                        <button className="btn-reg" onClick={() => handleRegister(c.maLopHP)}>
-                                                            Đăng ký
-                                                        </button>
-                                                    )}
+                                                <td className="td-center">
+                                                    <div className="checkbox-cell-wrapper">
+                                                        <label className="checkbox-container">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={isReg}
+                                                                disabled={!isReg && isFull}
+                                                                onChange={() => {
+                                                                    if (isReg) {
+                                                                        handleUnregister(c.maLopHP);
+                                                                    } else {
+                                                                        handleRegister(c.maLopHP);
+                                                                    }
+                                                                }}
+                                                            />
+                                                            <span className="custom-checkbox">
+                                                                {isReg && <FiCheck size={14} className="checkbox-check-icon" />}
+                                                            </span>
+                                                        </label>
+                                                        {isFull && !isReg && <span className="status-text-full">Hết chỗ</span>}
+                                                    </div>
                                                 </td>
                                             </tr>
                                         );
                                     }) : (
-                                        <tr><td colSpan="9" style={{ textAlign: "center", padding: 30, color: "#999" }}>Không tìm thấy lớp HP nào.</td></tr>
+                                        <tr>
+                                            <td colSpan="9" className="no-classes-cell">
+                                                Không tìm thấy lớp HP nào.
+                                            </td>
+                                        </tr>
                                     )}
                                 </tbody>
                             </table>

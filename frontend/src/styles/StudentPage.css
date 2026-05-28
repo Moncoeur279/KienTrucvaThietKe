@@ -3,7 +3,6 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  /* 🟢 Giúp các cột có kích thước bằng nhau */
   text-align: center;
   background: #fff;
   font-size: 14px;
@@ -13,7 +12,7 @@
 .grades-table th,
 .grades-table td {
   border: 1px solid #ddd;
-  padding: 8px 6px;
+  padding: 15px 5px;
   word-wrap: break-word;
 }
 
@@ -24,16 +23,15 @@
   color: #333;
 }
 
-/* 🧩 Cấu trúc độ rộng từng cột — để cột đều giữa các bảng */
 .grades-table th:nth-child(1),
 .grades-table td:nth-child(1) {
-  width: 11%;
-  /* Mã lớp HP */
+  width: 5%;
+  /* STT */
 }
 
 .grades-table th:nth-child(2),
 .grades-table td:nth-child(2) {
-  width: 9%;
+  width: 10%;
   /* Mã môn */
 }
 
@@ -45,7 +43,7 @@
 
 .grades-table th:nth-child(4),
 .grades-table td:nth-child(4) {
-  width: 7%;
+  width: 8%;
   /* Tín chỉ */
 }
 
@@ -70,19 +68,19 @@
 .grades-table th:nth-child(8),
 .grades-table td:nth-child(8) {
   width: 8%;
-  /* Điểm TB */
+  /* Điểm TB (10) */
 }
 
 .grades-table th:nth-child(9),
 .grades-table td:nth-child(9) {
   width: 8%;
-  /* Xếp loại */
+  /* Điểm TB (4) */
 }
 
 .grades-table th:nth-child(10),
 .grades-table td:nth-child(10) {
   width: 8%;
-  /* Trạng thái */
+  /* Điểm chữ */
 }
 
 /* === Phần tiêu đề học kỳ / năm học === */

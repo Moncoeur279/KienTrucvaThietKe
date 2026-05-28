@@ -12,7 +12,7 @@ const DangKyHoc = sequelize.define("DangKyHoc", {
     },
     ngayDangKy: {
         type: DataTypes.DATE,
-        defaultValue: DataTypes.NOW
+        defaultValue: sequelize.literal('GETDATE()')
     },
     trangThai: {
         type: DataTypes.STRING(20)

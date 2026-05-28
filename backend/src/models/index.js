@@ -8,8 +8,11 @@ const LopHP = require("./LopHP");
 const DangKyHoc = require("./DangKyHoc");
 const Diem = require("./Diem");
 const MonHocTienQuyet = require("./MonHocTienQuyet"); 
-const DotDangKy = require("./DotDangKy");          
+const DotDangKy = require("./DotDangKy");
+const NganhHoc = require("./NganhHoc");          
 const NhatKyHeThong = require("./NhatKyHeThong");
+const ChuongTrinhDaoTao = require("./ChuongTrinhDaoTao");
+const ChiTietChuongTrinh = require("./ChiTietChuongTrinh");
 
 //Quan hệ 1-1 giữa Account - SinhVien / GiangVien
 Account.hasOne(SinhVien, { foreignKey: "accountID", onDelete: "NO ACTION" });
@@ -68,9 +71,29 @@ MonHoc.belongsToMany(MonHoc, {
     otherKey: 'maMHTienQuyet' 
 });
 
+// Mối quan hệ giữa Ngành học và Sinh viên
+NganhHoc.hasMany(SinhVien, { foreignKey: "maNganh" });
+SinhVien.belongsTo(NganhHoc, { foreignKey: "maNganh", as: "nganhHoc" });
+
+// Mối quan hệ giữa Ngành học và Môn học
+NganhHoc.hasMany(MonHoc, { foreignKey: "maNganh" });
+MonHoc.belongsTo(NganhHoc, { foreignKey: "maNganh", as: "nganhHoc" });
+
 // Quan hệ 1-N: Nhật ký hệ thống
 Account.hasMany(NhatKyHeThong, { foreignKey: "accountID", onDelete: "NO ACTION" });
 NhatKyHeThong.belongsTo(Account, { foreignKey: "accountID", onDelete: "NO ACTION" });
+
+// Ngành học - Chương trình đào tạo (1 - N)
+NganhHoc.hasMany(ChuongTrinhDaoTao, { foreignKey: "maNganh", onDelete: "NO ACTION" });
+ChuongTrinhDaoTao.belongsTo(NganhHoc, { foreignKey: "maNganh", onDelete: "NO ACTION" });
+
+// Chương trình đào tạo - Chi tiết chương trình (1 - N)
+ChuongTrinhDaoTao.hasMany(ChiTietChuongTrinh, { foreignKey: "chuongTrinhID", onDelete: "CASCADE" });
+ChiTietChuongTrinh.belongsTo(ChuongTrinhDaoTao, { foreignKey: "chuongTrinhID", onDelete: "CASCADE" });
+
+// Môn học - Chi tiết chương trình (1 - N)
+MonHoc.hasMany(ChiTietChuongTrinh, { foreignKey: "maMH", onDelete: "NO ACTION" });
+ChiTietChuongTrinh.belongsTo(MonHoc, { foreignKey: "maMH", onDelete: "NO ACTION" });
 
 
 module.exports = {
@@ -85,4 +108,6 @@ module.exports = {
     MonHocTienQuyet,
     DotDangKy,
     NhatKyHeThong,
+    ChuongTrinhDaoTao,
+    ChiTietChuongTrinh,
 };

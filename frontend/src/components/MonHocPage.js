@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
-import { FiPlus, FiEdit2, FiX, FiSearch, FiLink, FiTrash2 } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiX, FiSearch, FiLink } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
 export default function MonHocPage() {
@@ -111,22 +111,26 @@ export default function MonHocPage() {
                     <table className="admin-table">
                         <thead>
                             <tr>
-                                <th>Mã MH</th><th>Tên môn học</th><th>TC</th>
-                                <th>CC</th><th>GK</th><th>CK</th>
-                                <th>Số lớp</th><th>Môn tiên quyết</th><th>Thao tác</th>
+                                <th className="col-code">Mã MH</th>
+                                <th>Tên môn học</th>
+                                <th className="col-id">TC</th>
+                                <th className="col-pct">CC</th>
+                                <th className="col-pct">GK</th>
+                                <th className="col-pct">CK</th>
+                                <th className="col-prereq">Môn tiên quyết</th>
+                                <th className="col-actions">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filtered.length > 0 ? filtered.map(m => (
                                 <tr key={m.maMH}>
-                                    <td className="td-username">{m.maMH}</td>
+                                    <td className="col-code td-username">{m.maMH}</td>
                                     <td>{m.tenMH}</td>
-                                    <td>{m.soTinChi}</td>
-                                    <td>{pctLabel(m.tyLeCC)}</td>
-                                    <td>{pctLabel(m.tyLeGK)}</td>
-                                    <td>{pctLabel(m.tyLeCK)}</td>
-                                    <td>{m.soLopHP}</td>
-                                    <td>
+                                    <td className="col-id">{m.soTinChi}</td>
+                                    <td className="col-pct">{pctLabel(m.tyLeCC)}</td>
+                                    <td className="col-pct">{pctLabel(m.tyLeGK)}</td>
+                                    <td className="col-pct">{pctLabel(m.tyLeCK)}</td>
+                                    <td className="col-prereq">
                                         {(m.monTienQuyet || []).map(tq => (
                                             <span key={tq.maMH} className="role-badge badge-student" style={{ marginRight: 4, cursor: "pointer" }}
                                                   onClick={() => handleRemoveTQ(m.maMH, tq.maMH)} title="Click để xóa">
@@ -135,13 +139,15 @@ export default function MonHocPage() {
                                         ))}
                                         {(m.monTienQuyet || []).length === 0 && <span style={{ color: "#999" }}>—</span>}
                                     </td>
-                                    <td className="td-actions">
-                                        <button className="action-btn btn-action-edit" onClick={() => openEdit(m)} title="Sửa"><FiEdit2 /></button>
-                                        <button className="action-btn btn-action-reset" onClick={() => openTQModal(m)} title="Gán tiên quyết"><FiLink /></button>
+                                    <td className="col-actions">
+                                        <div className="td-actions-wrapper">
+                                            <button className="action-btn btn-action-edit" onClick={() => openEdit(m)} title="Sửa"><FiEdit2 /></button>
+                                            <button className="action-btn btn-action-reset" onClick={() => openTQModal(m)} title="Gán tiên quyết"><FiLink /></button>
+                                        </div>
                                     </td>
                                 </tr>
                             )) : (
-                                <tr><td colSpan="9" className="no-data">Không tìm thấy môn học.</td></tr>
+                                <tr><td colSpan="8" className="no-data">Không tìm thấy môn học.</td></tr>
                             )}
                         </tbody>
                     </table>

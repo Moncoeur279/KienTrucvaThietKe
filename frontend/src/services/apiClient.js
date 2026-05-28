@@ -97,9 +97,13 @@ const apiClient = {
         }),
 
     /**
-     * DELETE request
+     * DELETE request với body JSON optional
      */
-    delete: (endpoint) => request(endpoint, { method: "DELETE" }),
+    delete: (endpoint, body) =>
+        request(endpoint, {
+            method: "DELETE",
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+        }),
 };
 
 export default apiClient;

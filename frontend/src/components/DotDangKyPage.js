@@ -1,18 +1,50 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
-import { FiPlus, FiEdit2, FiTrash2, FiX, FiCalendar } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiCalendar, FiFilter } from "react-icons/fi";
 import "../styles/AdminPage.css";
+
+const toDMY = (dateStr) => {
+    if (!dateStr) return "";
+    const parts = dateStr.split("-");
+    if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateStr;
+};
+
+const toYMD = (dateStr) => {
+    if (!dateStr) return "";
+    const parts = dateStr.split("/");
+    if (parts.length === 3) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+    return dateStr;
+};
+
+const isValidDMY = (dateStr) => {
+    const regex = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+    if (!regex.test(dateStr)) return false;
+    const [, d, m, y] = dateStr.match(regex).map(Number);
+    const date = new Date(y, m - 1, d);
+    return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+};
 
 export default function DotDangKyPage() {
     const [dots, setDots] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
+    const ngayBDRef = useRef(null);
+    const ngayKTRef = useRef(null);
     const [editingDot, setEditingDot] = useState(null);
     const [formLoading, setFormLoading] = useState(false);
 
+    const [filterNamHoc, setFilterNamHoc] = useState("");
+    const [filterKhoaHoc, setFilterKhoaHoc] = useState("");
+
     const [formHocKy, setFormHocKy] = useState("");
     const [formNamHoc, setFormNamHoc] = useState("");
+    const [formKhoaHoc, setFormKhoaHoc] = useState("");
     const [formNgayBD, setFormNgayBD] = useState("");
     const [formNgayKT, setFormNgayKT] = useState("");
     const [formSoTC, setFormSoTC] = useState("25");
@@ -30,7 +62,7 @@ export default function DotDangKyPage() {
     useEffect(() => { fetchDots(); }, [fetchDots]);
 
     const resetForm = () => {
-        setFormHocKy(""); setFormNamHoc(""); setFormNgayBD("");
+        setFormHocKy(""); setFormNamHoc(""); setFormKhoaHoc(""); setFormNgayBD("");
         setFormNgayKT(""); setFormSoTC("25"); setEditingDot(null);
     };
 
@@ -40,21 +72,42 @@ export default function DotDangKyPage() {
         setEditingDot(dot);
         setFormHocKy(dot.hocKy?.toString() || "");
         setFormNamHoc(dot.namHoc || "");
-        setFormNgayBD(dot.ngayBatDau ? dot.ngayBatDau.substring(0, 10) : "");
-        setFormNgayKT(dot.ngayKetThuc ? dot.ngayKetThuc.substring(0, 10) : "");
+        setFormKhoaHoc(dot.khoaHoc || "");
+        setFormNgayBD(dot.ngayBatDau ? toDMY(dot.ngayBatDau.substring(0, 10)) : "");
+        setFormNgayKT(dot.ngayKetThuc ? toDMY(dot.ngayKetThuc.substring(0, 10)) : "");
         setFormSoTC(dot.soTinChiToiDa?.toString() || "25");
         setShowModal(true);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!isValidDMY(formNgayBD) || !isValidDMY(formNgayKT)) {
+            alert("❌ Định dạng ngày bắt đầu hoặc ngày kết thúc không hợp lệ. Vui lòng nhập định dạng dd/mm/yyyy (ví dụ: 24/05/2026).");
+            return;
+        }
+        const dateBD = toYMD(formNgayBD);
+        const dateKT = toYMD(formNgayKT);
+        if (new Date(dateBD) >= new Date(dateKT)) {
+            alert("❌ Ngày bắt đầu phải trước ngày kết thúc.");
+            return;
+        }
+
+        const currentYear = new Date().getFullYear();
+        const startYear = new Date(dateBD).getFullYear();
+        const endYear = new Date(dateKT).getFullYear();
+        if (startYear < currentYear - 1 || startYear > currentYear + 1 || endYear < currentYear - 1 || endYear > currentYear + 1) {
+            alert(`❌ Năm của ngày bắt đầu/kết thúc phải nằm trong khoảng từ ${currentYear - 1} đến ${currentYear + 1}.`);
+            return;
+        }
+
         setFormLoading(true);
         try {
             const payload = {
                 hocKy: parseInt(formHocKy),
                 namHoc: formNamHoc,
-                ngayBatDau: formNgayBD,
-                ngayKetThuc: formNgayKT,
+                khoaHoc: formKhoaHoc,
+                ngayBatDau: dateBD,
+                ngayKetThuc: dateKT,
                 soTinChiToiDa: parseInt(formSoTC) || 25,
             };
             let res;
@@ -84,21 +137,62 @@ export default function DotDangKyPage() {
         } catch (err) { alert("🚫 Lỗi."); }
     };
 
-    const isActive = (dot) => {
+    const getStatus = (dot) => {
         const now = new Date();
-        return new Date(dot.ngayBatDau) <= now && now <= new Date(dot.ngayKetThuc);
+        const start = new Date(dot.ngayBatDau);
+        const end = new Date(dot.ngayKetThuc);
+        if (now < start) return { label: "Chờ mở", className: "status-upcoming" };
+        if (now >= start && now <= end) return { label: "Đang mở", className: "status-active" };
+        return { label: "Đã đóng", className: "status-locked" };
     };
 
     const formatDate = (d) => d ? new Date(d).toLocaleDateString("vi-VN") : "-";
+
+    const filteredDots = dots.filter(dot => {
+        if (filterNamHoc && dot.namHoc !== filterNamHoc) return false;
+        if (filterKhoaHoc && dot.khoaHoc !== filterKhoaHoc) return false;
+        return true;
+    });
 
     return (
         <div className="admin-page">
             <Header title="Quản lý đợt đăng ký" subtitle="Trang quản trị hệ thống" />
 
             <div className="admin-toolbar">
-                <div className="toolbar-left">
-                    <FiCalendar style={{ fontSize: 18, color: "#667eea" }} />
-                    <span style={{ fontWeight: 600 }}>Tổng: {dots.length} đợt</span>
+                <div className="toolbar-left" style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <FiCalendar style={{ fontSize: 18, color: "#667eea" }} />
+                        <span style={{ fontWeight: 600 }}>Tổng: {filteredDots.length} đợt</span>
+                    </div>
+
+                    <div className="filter-box">
+                        <FiFilter className="filter-icon" />
+                        <select value={filterNamHoc} onChange={e => setFilterNamHoc(e.target.value)}>
+                            <option value="">-- Tất cả năm học --</option>
+                            {Array.from(new Set(dots.map(d => d.namHoc).filter(Boolean)))
+                                .sort()
+                                .reverse()
+                                .map(y => (
+                                    <option key={y} value={y}>{y}</option>
+                                ))
+                            }
+                        </select>
+                    </div>
+
+                    <div className="filter-box">
+                        <FiFilter className="filter-icon" />
+                        <select value={filterKhoaHoc} onChange={e => setFilterKhoaHoc(e.target.value)}>
+                            <option value="">-- Tất cả khóa --</option>
+                            {Array.from(new Set(dots.map(d => d.khoaHoc).filter(Boolean)))
+                                .sort()
+                                .map(c => (
+                                    <option key={c} value={c}>
+                                        {c.startsWith("Trước ") ? `Khóa cũ (${c})` : `Khóa ${c}`}
+                                    </option>
+                                ))
+                            }
+                        </select>
+                    </div>
                 </div>
                 <button className="btn-create" onClick={openCreate}>
                     <FiPlus /> Tạo đợt ĐK
@@ -110,41 +204,48 @@ export default function DotDangKyPage() {
                     <table className="admin-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Học kỳ</th>
-                                <th>Năm học</th>
-                                <th>Ngày bắt đầu</th>
-                                <th>Ngày kết thúc</th>
-                                <th>TC tối đa</th>
-                                <th>Trạng thái</th>
-                                <th>Thao tác</th>
+                                <th className="col-id">Học kỳ</th>
+                                <th className="col-code">Năm học</th>
+                                <th className="col-code">Khóa học</th>
+                                <th className="col-fullname">Ngày bắt đầu</th>
+                                <th className="col-fullname">Ngày kết thúc</th>
+                                <th className="col-id">TC tối đa</th>
+                                <th className="col-status">Trạng thái</th>
+                                <th className="col-actions">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {dots.length > 0 ? dots.map(dot => (
+                            {filteredDots.length > 0 ? filteredDots.map(dot => (
                                 <tr key={dot.id}>
-                                    <td>{dot.id}</td>
-                                    <td><b>HK{dot.hocKy}</b></td>
-                                    <td>{dot.namHoc}</td>
-                                    <td>{formatDate(dot.ngayBatDau)}</td>
-                                    <td>{formatDate(dot.ngayKetThuc)}</td>
-                                    <td>{dot.soTinChiToiDa || "-"}</td>
-                                    <td>
-                                        <span className={`status-badge ${isActive(dot) ? "status-active" : "status-locked"}`}>
-                                            {isActive(dot) ? "Đang mở" : "Đã đóng"}
-                                        </span>
+                                    <td className="col-id">HK{dot.hocKy}</td>
+                                    <td className="col-code">{dot.namHoc}</td>
+                                    <td className="col-code">{dot.khoaHoc || "-"}</td>
+                                    <td className="col-fullname">{formatDate(dot.ngayBatDau)}</td>
+                                    <td className="col-fullname">{formatDate(dot.ngayKetThuc)}</td>
+                                    <td className="col-id">{dot.soTinChiToiDa || "-"}</td>
+                                    <td className="col-status">
+                                        {(() => {
+                                            const status = getStatus(dot);
+                                            return (
+                                                <span className={`status-badge ${status.className}`}>
+                                                    {status.label}
+                                                </span>
+                                            );
+                                        })()}
                                     </td>
-                                    <td className="td-actions">
-                                        <button className="action-btn btn-action-edit" onClick={() => openEdit(dot)} title="Sửa">
-                                            <FiEdit2 />
-                                        </button>
-                                        <button className="action-btn btn-action-lock" onClick={() => handleDelete(dot)} title="Xóa">
-                                            <FiTrash2 />
-                                        </button>
+                                    <td className="col-actions">
+                                        <div className="td-actions-wrapper">
+                                            <button className="action-btn btn-action-edit" onClick={() => openEdit(dot)} title="Sửa">
+                                                <FiEdit2 />
+                                            </button>
+                                            <button className="action-btn btn-action-lock" onClick={() => handleDelete(dot)} title="Xóa">
+                                                <FiTrash2 />
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             )) : (
-                                <tr><td colSpan="8" className="no-data">Chưa có đợt đăng ký nào.</td></tr>
+                                <tr><td colSpan="8" className="no-data">Không tìm thấy đợt đăng ký phù hợp.</td></tr>
                             )}
                         </tbody>
                     </table>
@@ -171,22 +272,87 @@ export default function DotDangKyPage() {
                                 </div>
                                 <div className="form-group">
                                     <label>Năm học <span className="required">*</span></label>
-                                    <input type="text" value={formNamHoc} onChange={e => setFormNamHoc(e.target.value)} required placeholder="VD: 2025-2026" />
+                                    <select value={formNamHoc} onChange={e => setFormNamHoc(e.target.value)} required>
+                                        <option value="">-- Chọn năm học --</option>
+                                        {(() => {
+                                            const currentYear = new Date().getFullYear();
+                                            const years = [
+                                                `${currentYear - 2}-${currentYear - 1}`,
+                                                `${currentYear - 1}-${currentYear}`,
+                                                `${currentYear}-${currentYear + 1}`,
+                                                `${currentYear + 1}-${currentYear + 2}`,
+                                                `${currentYear + 2}-${currentYear + 3}`
+                                            ];
+                                            return years.map(y => (
+                                                <option key={y} value={y}>{y}</option>
+                                            ));
+                                        })()}
+                                    </select>
                                 </div>
                             </div>
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label>Ngày bắt đầu <span className="required">*</span></label>
-                                    <input type="date" value={formNgayBD} onChange={e => setFormNgayBD(e.target.value)} required />
+                                    <label>Ngày bắt đầu (dd/mm/yyyy) <span className="required">*</span></label>
+                                    <div className="custom-date-picker">
+                                        <input type="text" value={formNgayBD} onChange={e => setFormNgayBD(e.target.value)} required placeholder="VD: 24/05/2026" />
+                                        <button type="button" className="date-picker-trigger" onClick={() => ngayBDRef.current && ngayBDRef.current.showPicker()}>
+                                            <FiCalendar />
+                                        </button>
+                                        <input
+                                            type="date"
+                                            ref={ngayBDRef}
+                                            style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                                            onChange={e => {
+                                                if (e.target.value) {
+                                                    setFormNgayBD(toDMY(e.target.value));
+                                                }
+                                            }}
+                                        />
+                                    </div>
                                 </div>
                                 <div className="form-group">
-                                    <label>Ngày kết thúc <span className="required">*</span></label>
-                                    <input type="date" value={formNgayKT} onChange={e => setFormNgayKT(e.target.value)} required />
+                                    <label>Ngày kết thúc (dd/mm/yyyy) <span className="required">*</span></label>
+                                    <div className="custom-date-picker">
+                                        <input type="text" value={formNgayKT} onChange={e => setFormNgayKT(e.target.value)} required placeholder="VD: 30/05/2026" />
+                                        <button type="button" className="date-picker-trigger" onClick={() => ngayKTRef.current && ngayKTRef.current.showPicker()}>
+                                            <FiCalendar />
+                                        </button>
+                                        <input
+                                            type="date"
+                                            ref={ngayKTRef}
+                                            style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                                            onChange={e => {
+                                                if (e.target.value) {
+                                                    setFormNgayKT(toDMY(e.target.value));
+                                                }
+                                            }}
+                                        />
+                                    </div>
                                 </div>
                             </div>
-                            <div className="form-group">
-                                <label>Số tín chỉ tối đa</label>
-                                <input type="number" value={formSoTC} onChange={e => setFormSoTC(e.target.value)} placeholder="25" />
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label>Khóa tuyển sinh <span className="required">*</span></label>
+                                    <select value={formKhoaHoc} onChange={e => setFormKhoaHoc(e.target.value)} required>
+                                        <option value="">-- Chọn khóa --</option>
+                                        {(() => {
+                                            const currentYear = new Date().getFullYear();
+                                            const baseCohort = currentYear - 4; // e.g. 2022 when currentYear is 2026
+                                            const cohorts = [];
+                                            for (let y = baseCohort; y <= currentYear + 1; y++) {
+                                                cohorts.push(y);
+                                            }
+                                            return cohorts.map(c => (
+                                                <option key={c} value={c.toString()}>Khóa {c}</option>
+                                            ));
+                                        })()}
+                                        <option value={`Trước ${new Date().getFullYear() - 4}`}>Khóa cũ (Trước {new Date().getFullYear() - 4})</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label>Số tín chỉ tối đa</label>
+                                    <input type="number" value={formSoTC} onChange={e => setFormSoTC(e.target.value)} placeholder="25" />
+                                </div>
                             </div>
                             <div className="modal-actions">
                                 <button type="button" className="btn-cancel" onClick={() => { setShowModal(false); resetForm(); }}>Hủy</button>

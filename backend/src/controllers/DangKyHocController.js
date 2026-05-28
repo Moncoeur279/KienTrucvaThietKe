@@ -3,7 +3,7 @@ const DangKyHocService = require("../services/DangKyHocService");
 class DangKyHocController {
     async getActiveDot(req, res) {
         try {
-            const dot = await DangKyHocService.getActiveDot();
+            const dot = await DangKyHocService.getActiveDot(req.user);
             return res.json({ dot });
         } catch (err) {
             return res.status(500).json({ message: "Lỗi server." });
@@ -22,6 +22,13 @@ class DangKyHocController {
     async createDot(req, res) {
         try {
             const dot = await DangKyHocService.createDot(req.body);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Tạo đợt đăng ký",
+                "DotDangKy",
+                `Tạo đợt đăng ký Học kỳ ${dot.hocKy} - Năm học ${dot.namHoc}`
+            );
             return res.status(201).json({ message: "Tạo đợt đăng ký thành công.", dot });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -31,6 +38,13 @@ class DangKyHocController {
     async updateDot(req, res) {
         try {
             const result = await DangKyHocService.updateDot(parseInt(req.params.id), req.body);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Sửa đợt đăng ký",
+                "DotDangKy",
+                `Cập nhật đợt đăng ký ID ${req.params.id}`
+            );
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -40,6 +54,13 @@ class DangKyHocController {
     async deleteDot(req, res) {
         try {
             const result = await DangKyHocService.deleteDot(parseInt(req.params.id));
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Xóa đợt đăng ký",
+                "DotDangKy",
+                `Xóa đợt đăng ký ID ${req.params.id}`
+            );
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });

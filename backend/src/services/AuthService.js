@@ -47,6 +47,7 @@ class AuthService {
                 userData.hoTen = sinhVien.hoTen;
                 userData.lop = sinhVien.lop;
                 userData.khoaHoc = sinhVien.khoaHoc;
+                userData.maNganh = sinhVien.maNganh;
                 tokenPayload.mssv = sinhVien.mssv;
             }
         } else if (account.vaiTro === "GiangVien") {
@@ -65,6 +66,12 @@ class AuthService {
         const token = jwt.sign(tokenPayload, process.env.JWT_SECRET, {
             expiresIn: process.env.JWT_EXPIRES_IN || "24h",
         });
+
+        const NhatKyRepository = require("../repository/NhatKyRepository");
+        const vaiTroVn = account.vaiTro === "Admin" ? "Admin" : account.vaiTro === "GiangVien" ? "Giảng viên" : "Sinh viên";
+        if (account.vaiTro === "Admin") {
+            await NhatKyRepository.log(account.id, "Đăng nhập", "Account", `Tài khoản ${account.tenTaiKhoan} (${vaiTroVn}) đăng nhập hệ thống`);
+        }
 
         return { token, user: userData };
     }
@@ -86,6 +93,7 @@ class AuthService {
                 userData.hoTen = sinhVien.hoTen;
                 userData.lop = sinhVien.lop;
                 userData.khoaHoc = sinhVien.khoaHoc;
+                userData.maNganh = sinhVien.maNganh;
             }
         } else if (userPayload.vaiTro === "GiangVien" && userPayload.maGV) {
             const giangVien = await UserRepository.findTeacherByAccountID(userPayload.id);
@@ -116,6 +124,12 @@ class AuthService {
 
         const hashed = await bcrypt.hash(newPassword, 10);
         await db.Account.update({ matKhau: hashed }, { where: { id: userId } });
+
+        const NhatKyRepository = require("../repository/NhatKyRepository");
+        if (account.vaiTro === "Admin") {
+            await NhatKyRepository.log(userId, "Đổi mật khẩu", "Account", `Tài khoản ${account.tenTaiKhoan} đổi mật khẩu thành công`);
+        }
+
         return { message: "Đổi mật khẩu thành công." };
     }
 
@@ -125,6 +139,7 @@ class AuthService {
     async getDashboardStats() {
         const db = require("../models");
         const { sequelize } = require("../config/dbConfig");
+        const { Op } = require("sequelize");
 
         const [totalAccounts, totalSV, totalGV, totalMH, totalLHP] = await Promise.all([
             db.Account.count(),
@@ -134,16 +149,56 @@ class AuthService {
             db.LopHP.count(),
         ]);
 
-        // Raw query cho DotDangKy để tránh lỗi timezone
-        let activeDot = null;
+        let activeDots = [];
         try {
-            const [rows] = await sequelize.query(
-                `SELECT TOP 1 * FROM DotDangKy WHERE ngayBatDau <= GETDATE() AND ngayKetThuc >= GETDATE()`
-            );
-            if (rows && rows.length > 0) activeDot = rows[0];
-        } catch (e) { /* ignore */ }
+            activeDots = await db.DotDangKy.findAll({
+                where: {
+                    ngayBatDau: { [Op.lte]: sequelize.literal('GETDATE()') },
+                    ngayKetThuc: { [Op.gte]: sequelize.literal('GETDATE()') },
+                },
+                order: [["ngayBatDau", "ASC"]]
+            });
+        } catch (e) {
+            console.error("Lỗi lấy các đợt đăng ký đang mở:", e);
+        }
 
-        return { totalAccounts, totalSV, totalGV, totalMH, totalLHP, activeDot };
+        let upcomingDots = [];
+        try {
+            upcomingDots = await db.DotDangKy.findAll({
+                where: {
+                    ngayBatDau: { [Op.gt]: sequelize.literal('GETDATE()') }
+                },
+                order: [["ngayBatDau", "ASC"]],
+                limit: 3
+            });
+        } catch (e) {
+            console.error("Lỗi lấy các đợt đăng ký sắp tới:", e);
+        }
+
+        let recentLogs = [];
+        try {
+            const logs = await db.NhatKyHeThong.findAll({
+                include: [{ model: db.Account, attributes: ["tenTaiKhoan", "vaiTro"] }],
+                where: {
+                    [Op.or]: [
+                        { "$Account.vaiTro$": "Admin" },
+                        {
+                            [Op.and]: [
+                                { "$Account.vaiTro$": "GiangVien" },
+                                { hanhDong: { [Op.in]: ["Công bố điểm", "Hủy công bố điểm"] } }
+                            ]
+                        }
+                    ]
+                },
+                order: [["thoiGian", "DESC"]],
+                limit: 10
+            });
+            recentLogs = logs.map(l => l.toJSON());
+        } catch (e) {
+            console.error("Lỗi lấy nhật ký cho Dashboard:", e);
+        }
+
+        return { totalAccounts, totalSV, totalGV, totalMH, totalLHP, activeDots, upcomingDots, recentLogs };
     }
 }
 

@@ -12,14 +12,6 @@ export default function StudentPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const [showModal, setShowModal] = useState(false);
-    const [selectedHocKy, setSelectedHocKy] = useState("");
-    const [selectedNamHoc, setSelectedNamHoc] = useState("");
-    const [availableCourses, setAvailableCourses] = useState([]);
-    const [selectedCourse, setSelectedCourse] = useState("");
-    const [selectedPart, setSelectedPart] = useState("");
-    const [reason, setReason] = useState("");
-
     useEffect(() => {
         if (!studentId) return;
 
@@ -53,28 +45,49 @@ export default function StudentPage() {
     };
 
     const calcSummary = (list) => {
-        let totalCredits = 0;
-        let totalWeighted10 = 0;
+        let totalCreditsInSemester = 0;   
+        let totalCreditsPassed = 0;        
+        let totalCreditsGraded = 0;       
+        let totalWeighted10 = 0;   
 
         list.forEach((c) => {
             const { soTinChi, diemTB } = c;
-            if (diemTB !== null && diemTB !== undefined && !isNaN(diemTB)) {
-                totalWeighted10 += diemTB * soTinChi;
-                totalCredits += soTinChi;
+            const credit = soTinChi || 0;
+            totalCreditsInSemester += credit;
+
+            if (diemTB !== null && diemTB !== undefined && diemTB !== "" && !isNaN(diemTB)) {
+                const score10 = parseFloat(diemTB);
+                totalWeighted10 += score10 * credit;
+                totalCreditsGraded += credit; 
+
+                if (score10 >= 4.0) {
+                    totalCreditsPassed += credit; 
+                }
             }
         });
 
-        if (totalCredits === 0)
-            return { avg10: "-", avg4: "-", totalCredits: 0, totalWeighted10: 0 };
+        if (totalCreditsGraded === 0) {
+            return { 
+                avg10: "-", 
+                avg4: "-", 
+                totalCredits: totalCreditsInSemester, 
+                hasGrades: false,
+                weightedSum: 0,
+                gradedCredits: 0
+            };
+        }
 
-        const avg10 = totalWeighted10 / totalCredits;
+        const avg10 = totalWeighted10 / totalCreditsGraded;
         const avg4 = (avg10 / 10) * 4;
 
         return {
             avg10: parseFloat(avg10.toFixed(2)),
             avg4: parseFloat(avg4.toFixed(2)),
-            totalCredits,
-            totalWeighted10,
+            totalCredits: totalCreditsInSemester, 
+            passedCredits: totalCreditsPassed,     
+            hasGrades: true,
+            weightedSum: totalWeighted10,
+            gradedCredits: totalCreditsGraded
         };
     };
 
@@ -91,58 +104,52 @@ export default function StudentPage() {
 
         const numA = parseInt(yearA.split("-")[0]);
         const numB = parseInt(yearB.split("-")[0]);
-        if (numA !== numB) return numA - numB;
+        if (numA !== numB) return numB - numA;
 
         const hkA = parseInt(semesterA.replace(/\D/g, "")) || 1;
         const hkB = parseInt(semesterB.replace(/\D/g, "")) || 1;
-        return hkA - hkB;
+        return hkB - hkA;
     });
 
-    let cumulativeCredits = 0;
-    let cumulativeWeighted10 = 0;
+    let cumulativeTotalPassedCredits = 0; 
+    let cumulativeWeighted10 = 0;      
+    let cumulativeGradedCredits = 0;
 
-    const handleRecheck = (semesterKey, coursesInSemester) => {
-        const [namHoc, hocKy] = semesterKey.split(" - ");
-        setSelectedHocKy(hocKy);
-        setSelectedNamHoc(namHoc);
-        setAvailableCourses(coursesInSemester);
-        setShowModal(true);
-    };
+    const renderedSemesters = [...groupedData]
+        .reverse()
+        .map(([key, list]) => {
+            const summary = calcSummary(list);
 
-    const handleCloseModal = () => {
-        setShowModal(false);
-        setSelectedCourse("");
-        setSelectedPart("");
-        setReason("");
-    };
+            if (summary.hasGrades && summary.gradedCredits > 0) {
+                cumulativeTotalPassedCredits += summary.passedCredits;
+                cumulativeWeighted10 += summary.weightedSum;
+                cumulativeGradedCredits += summary.gradedCredits;
+            }
 
-    const handleSubmitRecheck = async () => {
-        if (!selectedCourse || !selectedPart || !reason.trim()) {
-            alert("⚠️ Vui lòng điền đầy đủ thông tin trước khi gửi!");
-            return;
-        }
+            let cumulativeAvg10 = "-";
+            let cumulativeAvg4 = "-";
 
-        const payload = {
-            mssv: studentId,
-            hocKy: selectedHocKy,
-            namHoc: selectedNamHoc,
-            monHoc: selectedCourse,
-            phanDiem: selectedPart,
-            lyDo: reason,
-        };
+            if (cumulativeGradedCredits > 0) {
+                const avg10Num = cumulativeWeighted10 / cumulativeGradedCredits;
+                cumulativeAvg10 = parseFloat(avg10Num.toFixed(2));
+                cumulativeAvg4 = parseFloat(((avg10Num / 10) * 4).toFixed(2));
+            }
 
-        try {
-            const res = await apiClient.post("/api/phuckhao", payload);
-            const data = await res.json();
-            if (res.ok) alert("Gửi yêu cầu phúc khảo thành công!");
-            else alert("❌ " + (data.message || "Gửi thất bại."));
-        } catch (err) {
-            console.error(err);
-            alert("🚫 Lỗi kết nối server.");
-        }
+            const cumulativeLabel = typeof cumulativeAvg10 === "number" 
+                ? getGradeLabel(cumulativeAvg10) 
+                : "-";
 
-        handleCloseModal();
-    };
+            return {
+                key,
+                list,
+                summary,
+                cumulativeCredits: cumulativeTotalPassedCredits,
+                cumulativeAvg10,
+                cumulativeAvg4,
+                cumulativeLabel
+            };
+        })
+        .reverse();
 
     if (loading) return <p className="loading">Đang tải dữ liệu...</p>;
     if (error) return <p className="error">{error}</p>;
@@ -161,20 +168,8 @@ export default function StudentPage() {
                         Chưa có dữ liệu điểm
                     </p>
                 ) : (
-                    groupedData.map(([key, list], idx) => {
+                    renderedSemesters.map(({ key, list, summary, cumulativeCredits, cumulativeAvg10, cumulativeAvg4, cumulativeLabel }, idx) => {
                         const [namHoc, hocKi] = key.split(" - ");
-                        const summary = calcSummary(list);
-
-                        cumulativeCredits += summary.totalCredits;
-                        cumulativeWeighted10 += summary.totalWeighted10;
-
-                        let cumulativeAvg10 = "-";
-                        let cumulativeAvg4 = "-";
-                        if (cumulativeCredits > 0 && cumulativeWeighted10 > 0) {
-                            const avg10Num = cumulativeWeighted10 / cumulativeCredits;
-                            cumulativeAvg10 = parseFloat(avg10Num.toFixed(2));
-                            cumulativeAvg4 = parseFloat(((avg10Num / 10) * 4).toFixed(2));
-                        }
 
                         return (
                             <div key={idx} className="semester-section">
@@ -187,23 +182,22 @@ export default function StudentPage() {
                                 <table className="grades-table">
                                     <thead>
                                         <tr>
-                                            <th>Mã lớp HP</th>
+                                            <th>STT</th>
                                             <th>Mã môn</th>
                                             <th>Tên môn học</th>
                                             <th>Tín chỉ</th>
                                             <th>Điểm CC</th>
                                             <th>Điểm GK</th>
                                             <th>Điểm CK</th>
-                                            <th>Điểm TB</th>
-                                            <th>Xếp loại</th>
+                                            <th>Điểm TB (10)</th>
+                                            <th>Điểm TB (4)</th>
                                             <th>Điểm chữ</th>
-                                            <th>Hệ 4</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {list.map((c, i) => (
                                             <tr key={i}>
-                                                <td>{c.maLopHP}</td>
+                                                <td>{i + 1}</td>
                                                 <td>{c.maMH}</td>
                                                 <td>{c.tenMH}</td>
                                                 <td>{c.soTinChi}</td>
@@ -213,11 +207,10 @@ export default function StudentPage() {
                                                 <td>{formatScore(c.diemTB)}</td>
                                                 <td>
                                                     {c.diemTB !== null && !isNaN(c.diemTB)
-                                                        ? getGradeLabel(c.diemTB)
-                                                        : "-"}
+                                                    ? ((c.diemTB / 10) * 4).toFixed(2)
+                                                    : "-"}
                                                 </td>
-                                                <td><b>{c.xepLoai || "-"}</b></td>
-                                                <td>{c.diem4 != null ? c.diem4.toFixed(1) : "-"}</td>
+                                                <td><b style={{ color: c.diemTB !== null && parseFloat(c.diemTB) < 4.0 ? "#d32f2f" : "#333" }}>{c.xepLoai || "-"}</b></td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -233,7 +226,12 @@ export default function StudentPage() {
                                         <b>{formatScore(summary.avg10)}</b>
                                     </p>
                                     <p>
-                                        - Số tín chỉ đạt học kỳ: <b>{summary.totalCredits}</b>
+                                        - Số tín chỉ đạt học kỳ: <b>{summary.passedCredits}</b>
+                                    </p>
+                                    <p>
+                                        - Xếp loại: <b style={{ color: "#333" }}>
+                                            {typeof summary.avg10 === "number" ? getGradeLabel(summary.avg10) : "-"}
+                                        </b>
                                     </p>
                                 </div>
 
@@ -248,6 +246,11 @@ export default function StudentPage() {
                                     </p>
                                     <p>
                                         - Số tín chỉ tích lũy: <b>{cumulativeCredits}</b>
+                                    </p>
+                                    <p>
+                                        - Xếp loại: <b style={{ color: "#333" }}>
+                                            {cumulativeLabel}
+                                        </b>
                                     </p>
                                 </div>
                             </div>

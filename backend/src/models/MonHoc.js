@@ -22,6 +22,10 @@ const MonHoc = sequelize.define("MonHoc", {
     },
     tyLeCK: {
         type: DataTypes.FLOAT
+    },
+    maNganh: {
+    type: DataTypes.STRING(20),
+    allowNull: false
     }
 }, { tableName: "MonHoc", timestamps: false });
 

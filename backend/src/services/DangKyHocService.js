@@ -4,8 +4,8 @@ class DangKyHocService {
     /**
      * Lấy đợt đăng ký đang mở
      */
-    async getActiveDot() {
-        return await DangKyHocRepository.getActiveDot();
+    async getActiveDot(user) {
+        return await DangKyHocRepository.getActiveDot(user);
     }
 
     /**
@@ -15,25 +15,80 @@ class DangKyHocService {
         return await DangKyHocRepository.getAllDots();
     }
 
+    validateDotData(data, isUpdate = false) {
+        const { hocKy, namHoc, khoaHoc, ngayBatDau, ngayKetThuc } = data;
+
+        if (!isUpdate) {
+            if (!hocKy || !namHoc || !khoaHoc || !ngayBatDau || !ngayKetThuc) {
+                throw { status: 400, message: "Vui lòng nhập đầy đủ thông tin đợt đăng ký." };
+            }
+        }
+
+        if (hocKy !== undefined && (hocKy < 1 || hocKy > 3)) {
+            throw { status: 400, message: "Học kỳ không hợp lệ (chỉ được chọn từ 1 đến 3)." };
+        }
+
+        if (namHoc !== undefined) {
+            const regex = /^(\d{4})-(\d{4})$/;
+            if (!regex.test(namHoc)) {
+                throw { status: 400, message: "Năm học không đúng định dạng YYYY-YYYY (VD: 2025-2026)." };
+            }
+            const [, y1, y2] = namHoc.match(regex).map(Number);
+            if (y2 - y1 !== 1) {
+                throw { status: 400, message: "Năm học kết thúc phải bằng năm học bắt đầu cộng 1." };
+            }
+        }
+
+        if (khoaHoc !== undefined) {
+            const currentYear = new Date().getFullYear();
+            const baseCohort = currentYear - 3;
+            if (khoaHoc.startsWith("Trước ")) {
+                const limitYear = parseInt(khoaHoc.split(" ")[1]);
+                if (isNaN(limitYear) || limitYear < 2010 || limitYear > currentYear) {
+                    throw { status: 400, message: `Khóa học cũ không hợp lệ.` };
+                }
+            } else {
+                const yearNum = parseInt(khoaHoc);
+                if (isNaN(yearNum) || yearNum < baseCohort || yearNum > currentYear + 2) {
+                    throw { status: 400, message: `Khóa học không hợp lệ. Phải từ ${baseCohort} đến ${currentYear + 2} hoặc có dạng "Trước ${baseCohort}".` };
+                }
+            }
+        }
+
+        if (ngayBatDau !== undefined && ngayKetThuc !== undefined) {
+            if (new Date(ngayBatDau) >= new Date(ngayKetThuc)) {
+                throw { status: 400, message: "Ngày bắt đầu phải trước ngày kết thúc." };
+            }
+        }
+
+        const currentYear = new Date().getFullYear();
+        if (ngayBatDau !== undefined) {
+            const startYear = new Date(ngayBatDau).getFullYear();
+            if (startYear < currentYear - 1 || startYear > currentYear + 1) {
+                throw { status: 400, message: `Năm bắt đầu (${startYear}) không hợp lệ. Phải nằm trong khoảng từ ${currentYear - 1} đến ${currentYear + 1}.` };
+            }
+        }
+        if (ngayKetThuc !== undefined) {
+            const endYear = new Date(ngayKetThuc).getFullYear();
+            if (endYear < currentYear - 1 || endYear > currentYear + 1) {
+                throw { status: 400, message: `Năm kết thúc (${endYear}) không hợp lệ. Phải nằm trong khoảng từ ${currentYear - 1} đến ${currentYear + 1}.` };
+            }
+        }
+    }
+
     /**
      * Tạo đợt đăng ký (Admin)
      */
     async createDot(data) {
-        const { hocKy, namHoc, ngayBatDau, ngayKetThuc, soTinChiToiDa } = data;
-
-        if (!hocKy || !namHoc || !ngayBatDau || !ngayKetThuc) {
-            throw { status: 400, message: "Vui lòng nhập đầy đủ thông tin đợt đăng ký." };
-        }
-
-        if (new Date(ngayBatDau) >= new Date(ngayKetThuc)) {
-            throw { status: 400, message: "Ngày bắt đầu phải trước ngày kết thúc." };
-        }
+        this.validateDotData(data, false);
+        const { hocKy, namHoc, khoaHoc, ngayBatDau, ngayKetThuc, soTinChiToiDa } = data;
 
         return await DangKyHocRepository.createDot({
             hocKy,
             namHoc,
-            ngayBatDau: new Date(ngayBatDau),
-            ngayKetThuc: new Date(ngayKetThuc),
+            khoaHoc,
+            ngayBatDau,
+            ngayKetThuc,
             soTinChiToiDa: soTinChiToiDa || 25,
         });
     }
@@ -42,6 +97,7 @@ class DangKyHocService {
      * Cập nhật đợt đăng ký (Admin)
      */
     async updateDot(id, data) {
+        this.validateDotData(data, true);
         await DangKyHocRepository.updateDot(id, data);
         return { message: "Cập nhật đợt đăng ký thành công." };
     }
@@ -109,7 +165,7 @@ class DangKyHocService {
      */
     async register(mssv, maLopHP) {
         // 1. Kiểm tra đợt đăng ký đang mở
-        const activeDot = await DangKyHocRepository.getActiveDot();
+        const activeDot = await this.getActiveDot({ vaiTro: "SinhVien", mssv });
         if (!activeDot) {
             throw { status: 400, message: "Hiện không có đợt đăng ký nào đang mở." };
         }
@@ -148,6 +204,22 @@ class DangKyHocService {
         const registered = await DangKyHocRepository.getRegisteredClasses(
             mssv, activeDot.hocKy, activeDot.namHoc
         );
+
+        // 7.5. Kiểm tra trùng thời khóa biểu
+        if (lopHP.thu && lopHP.tietBatDau && lopHP.tietKetThuc) {
+            for (const reg of registered) {
+                const regLHP = reg.LopHP;
+                if (regLHP && regLHP.thu === lopHP.thu && regLHP.tietBatDau && regLHP.tietKetThuc) {
+                    if (lopHP.tietBatDau <= regLHP.tietKetThuc && lopHP.tietKetThuc >= regLHP.tietBatDau) {
+                        throw {
+                            status: 400,
+                            message: `Trùng lịch học: Lớp này trùng lịch với lớp ${regLHP.maLopHP} (${regLHP.MonHoc?.tenMH || regLHP.maMH}) vào Thứ ${lopHP.thu}, Tiết ${regLHP.tietBatDau}-${regLHP.tietKetThuc}.`
+                        };
+                    }
+                }
+            }
+        }
+
         const currentCredits = registered.reduce((sum, r) => {
             const plain = r.toJSON();
             return sum + (plain.LopHP?.MonHoc?.soTinChi || 0);
@@ -194,7 +266,7 @@ class DangKyHocService {
      */
     async unregister(mssv, maLopHP) {
         // Kiểm tra đợt đăng ký đang mở
-        const activeDot = await DangKyHocRepository.getActiveDot();
+        const activeDot = await this.getActiveDot({ vaiTro: "SinhVien", mssv });
         if (!activeDot) {
             throw { status: 400, message: "Không thể hủy đăng ký ngoài thời gian đăng ký." };
         }

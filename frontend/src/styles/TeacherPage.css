@@ -15,9 +15,22 @@
     display: flex; align-items: center; gap: 12px;
 }
 .class-selector label { font-weight: 600; color: #555; white-space: nowrap; font-size: 14px; }
+.class-selector label.class-label { margin-left: 12px; }
 .class-selector select {
-    flex: 1; max-width: 500px; padding: 10px 14px; border: 1.5px solid #d9d9d9;
+    padding: 10px 14px; border: 1.5px solid #d9d9d9;
     border-radius: 10px; font-size: 14px; outline: none; background: #fff; cursor: pointer;
+}
+.class-selector select.semester-select {
+    width: 200px;
+    flex: none;
+}
+.class-selector select.subject-select {
+    width: 320px;
+    flex: none;
+}
+.class-selector select.class-select {
+    width: 420px;
+    flex: none;
 }
 .class-selector select:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
 
@@ -30,6 +43,7 @@
 .info-chip {
     background: #fff; padding: 6px 14px; border-radius: 20px; font-size: 13px;
     color: #555; box-shadow: 0 1px 4px rgba(0,0,0,0.06); font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
 }
 .chip-published { background: #e8f5e9; color: #2e7d32; font-weight: 600; }
 .chip-draft { background: #fff3e0; color: #e65100; font-weight: 600; }
@@ -114,8 +128,27 @@
 
 @media (max-width: 768px) {
     .class-selector { flex-direction: column; align-items: stretch; }
-    .class-selector select { max-width: 100%; }
+    .class-selector label.class-label { margin-left: 0; }
+    .class-selector select.semester-select,
+    .class-selector select.subject-select,
+    .class-selector select.class-select {
+        width: 100%;
+        max-width: 100%;
+    }
     .class-info-bar { flex-direction: column; }
     .info-actions { width: 100%; }
     .score-input { width: 50px; }
+}
+
+.table-loading-text {
+    text-align: center;
+    padding: 40px;
+    color: #888;
+    margin: 0;
+}
+
+.table-empty-cell {
+    text-align: center;
+    padding: 30px !important;
+    color: #999;
 }

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-    FiBookOpen, FiClipboard, FiFileText, FiUser, FiLogOut,
-    FiGrid, FiUsers, FiBook, FiLayers, FiCalendar, FiActivity,
+    FiBookOpen, FiClipboard, FiUser, FiLogOut,
+    FiGrid, FiUsers, FiBook, FiLayers, FiCalendar,
     FiMenu, FiX, FiEdit
 } from "react-icons/fi";
 import "../styles/Sidebar.css";
@@ -10,7 +10,7 @@ import "../styles/Sidebar.css";
 const menuConfig = {
     SinhVien: [
         { path: "/student", label: "Kết quả học tập", icon: <FiClipboard /> },
-        { path: "/student/registration", label: "Đăng ký HP", icon: <FiBookOpen /> },
+        { path: "/student/registration", label: "Đăng ký môn học", icon: <FiBookOpen /> },
         { path: "/profile", label: "Thông tin cá nhân", icon: <FiUser /> },
     ],
     GiangVien: [
@@ -18,11 +18,12 @@ const menuConfig = {
         { path: "/profile", label: "Thông tin cá nhân", icon: <FiUser /> },
     ],
     Admin: [
+        { path: "/admin/dashboard", label: "Dashboard", icon: <FiGrid /> },
         { path: "/admin", label: "Tài khoản", icon: <FiUsers /> },
         { path: "/admin/monhoc", label: "Môn học", icon: <FiBook /> },
+        { path: "/admin/ctdt", label: "Chương trình", icon: <FiBookOpen /> },
         { path: "/admin/lophp", label: "Lớp học phần", icon: <FiLayers /> },
         { path: "/admin/dotdangky", label: "Đợt đăng ký", icon: <FiCalendar /> },
-        { path: "/admin/dashboard", label: "Dashboard", icon: <FiGrid /> },
         { path: "/profile", label: "Thông tin cá nhân", icon: <FiUser /> },
     ],
 };
@@ -50,6 +51,12 @@ export default function Sidebar({ children }) {
 
     const isActive = (path) => location.pathname === path;
 
+    const roleTitles = {
+        SinhVien: "Cổng Điểm Sinh Viên",
+        GiangVien: "Quản lý Điểm & HP",
+        Admin: "Hệ thống Quản trị"
+    };
+
     return (
         <div className={`app-layout ${collapsed ? "sidebar-collapsed" : ""}`}>
             {/* Mobile toggle */}
@@ -64,8 +71,12 @@ export default function Sidebar({ children }) {
             <aside className={`sidebar ${mobileOpen ? "sidebar-mobile-open" : ""}`}>
                 <div className="sidebar-header">
                     <div className="sidebar-logo">
-                        <FiActivity className="logo-icon" />
-                        {!collapsed && <span className="logo-text">QL Điểm</span>}
+                        <span className="logo-icon"><FiBookOpen /></span>
+                        {!collapsed && (
+                            <span className="logo-text" style={{ fontSize: '15px', whiteSpace: 'normal', lineHeight: '1.2' }}>
+                                {roleTitles[vaiTro] || "EduPortal"}
+                            </span>
+                        )}
                     </div>
                     <button className="collapse-btn desktop-only" onClick={() => setCollapsed(!collapsed)}>
                         {collapsed ? <FiMenu /> : <FiX />}

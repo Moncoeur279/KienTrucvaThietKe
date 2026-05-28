@@ -45,7 +45,7 @@ const Diem = sequelize.define("Diem", {
     },
     NgayCapNhat: {
         type: DataTypes.DATE,
-        defaultValue: DataTypes.NOW
+        defaultValue: sequelize.literal('GETDATE()')
     }
 }, { tableName: "Diem", timestamps: false });
 

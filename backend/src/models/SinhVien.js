@@ -20,6 +20,10 @@ const SinhVien = sequelize.define("SinhVien", {
         type: DataTypes.INTEGER,
         allowNull: false,
         unique: true 
+    },
+    maNganh: {
+    type: DataTypes.STRING(20),
+    allowNull: false
     }
 }, { tableName: "SinhVien", timestamps: false });
 

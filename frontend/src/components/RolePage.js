@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiLogIn, FiUser, FiLock, FiEye, FiEyeOff } from "react-icons/fi";
+import { FiUser, FiLock, FiEye, FiEyeOff, FiAlertCircle } from "react-icons/fi";
+import { GraduationCap } from "lucide-react"
 import apiClient from "../services/apiClient";
 import "../styles/RolePage.css";
 
@@ -55,7 +56,7 @@ export default function RolePage() {
             <div className="login-card">
                 <div className="login-header">
                     <div className="login-icon">
-                        <FiLogIn />
+                        <GraduationCap size={30}/>
                     </div>
                     <h1>Hệ thống quản lý điểm sinh viên</h1>
                     <p className="login-subtitle">Đăng nhập để tiếp tục</p>
@@ -63,7 +64,7 @@ export default function RolePage() {
 
                 {error && (
                     <div className="login-error">
-                        <span>⚠️</span> {error}
+                        <FiAlertCircle className="error-icon" /> {error}
                     </div>
                 )}
 
