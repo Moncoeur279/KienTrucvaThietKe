@@ -12,23 +12,19 @@ export default function AdminPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    // Filters
     const [searchTerm, setSearchTerm] = useState("");
     const [filterRole, setFilterRole] = useState("");
     const [filterClass, setFilterClass] = useState("");
     const [filterFaculty, setFilterFaculty] = useState("");
 
-    // Modal
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState("create"); // "create" | "edit"
     const [editingAccount, setEditingAccount] = useState(null);
 
-    // Reset password modal state
     const [showResetModal, setShowResetModal] = useState(false);
     const [resetTargetAccount, setResetTargetAccount] = useState(null);
     const [resetNewPassword, setResetNewPassword] = useState("");
 
-    // Form fields
     const [formTenTK, setFormTenTK] = useState("");
     const [formMatKhau, setFormMatKhau] = useState("");
     const [formVaiTro, setFormVaiTro] = useState("SinhVien");
@@ -59,7 +55,6 @@ export default function AdminPage() {
         fetchAccounts();
     }, [fetchAccounts]);
 
-    // Extract unique classes and faculties for filters
     const classOptions = [...new Set(accounts
         .map(a => a.sinhVien?.lop)
         .filter(Boolean)
@@ -70,7 +65,6 @@ export default function AdminPage() {
         .filter(Boolean)
     )].sort();
 
-    // Filter logic
     const filteredAccounts = accounts.filter((acc) => {
         const matchSearch =
             acc.tenTaiKhoan.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -88,7 +82,6 @@ export default function AdminPage() {
         return matchSearch && matchRole && matchClass && matchFaculty;
     });
 
-    // Stats
     const stats = {
         total: accounts.length,
         admin: accounts.filter(a => a.vaiTro === "Admin").length,
@@ -96,7 +89,6 @@ export default function AdminPage() {
         sinhVien: accounts.filter(a => a.vaiTro === "SinhVien").length,
     };
 
-    // Open create modal
     const openCreateModal = () => {
         setModalMode("create");
         setEditingAccount(null);
@@ -104,7 +96,6 @@ export default function AdminPage() {
         setShowModal(true);
     };
 
-    // Open edit modal
     const openEditModal = (account) => {
         setModalMode("edit");
         setEditingAccount(account);
@@ -141,7 +132,6 @@ export default function AdminPage() {
         resetForm();
     };
 
-    // Handle create/edit submit
     const handleSubmit = async (e) => {
         e.preventDefault();
         setFormLoading(true);
@@ -180,7 +170,6 @@ export default function AdminPage() {
                     alert("❌ " + (data.message || "Lỗi tạo tài khoản."));
                 }
             } else {
-                // Edit mode
                 const payload = { tenTaiKhoan: formTenTK };
 
                 if (editingAccount.vaiTro === "SinhVien") {
@@ -215,7 +204,6 @@ export default function AdminPage() {
         }
     };
 
-    // Toggle lock/unlock
     const handleToggleStatus = async (account) => {
         try {
             const res = await apiClient.put(`/api/admin/accounts/${account.id}/status`, {});
@@ -227,7 +215,6 @@ export default function AdminPage() {
         }
     };
 
-    // Reset password
     const handleResetPasswordClick = (account) => {
         setResetTargetAccount(account);
         setResetNewPassword("123456");
@@ -304,7 +291,6 @@ export default function AdminPage() {
                 subtitle="Trang quản trị hệ thống"
             />
 
-            {/* Stats cards */}
             <div className="admin-stats">
                 <div className="stat-card stat-total">
                     <FiUsers className="stat-icon" />
@@ -336,7 +322,7 @@ export default function AdminPage() {
                 </div>
             </div>
 
-            {/* Toolbar */}
+
             <div className="admin-toolbar">
                 <div className="toolbar-left">
                     <div className="search-box">
@@ -394,10 +380,10 @@ export default function AdminPage() {
                 </button>
             </div>
 
-            {/* Error */}
+
             {error && <div className="admin-error"><FiAlertCircle className="error-icon" /> {error}</div>}
 
-            {/* Table */}
+
             <div className="admin-table-wrapper">
                 {loading ? (
                     <p className="loading-text">Đang tải dữ liệu...</p>
@@ -475,7 +461,7 @@ export default function AdminPage() {
                 )}
             </div>
 
-            {/* Modal Create/Edit */}
+
             {showModal && (
                 <div className="modal-overlay" onClick={closeModal}>
                     <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -521,7 +507,7 @@ export default function AdminPage() {
                                 </>
                             )}
 
-                            {/* Fields cho SinhVien */}
+    
                             {((modalMode === "create" && formVaiTro === "SinhVien") ||
                               (modalMode === "edit" && editingAccount?.vaiTro === "SinhVien")) && (
                                 <div className="role-fields">
@@ -571,7 +557,7 @@ export default function AdminPage() {
                                 </div>
                             )}
 
-                            {/* Fields cho GiangVien */}
+      
                             {((modalMode === "create" && formVaiTro === "GiangVien") ||
                               (modalMode === "edit" && editingAccount?.vaiTro === "GiangVien")) && (
                                 <div className="role-fields">
@@ -627,7 +613,6 @@ export default function AdminPage() {
                 </div>
             )}
 
-            {/* Modal Reset Mật khẩu */}
             {showResetModal && resetTargetAccount && (
                 <div className="modal-overlay" onClick={() => { setShowResetModal(false); setResetTargetAccount(null); }}>
                     <div className="modal-content modal-reset-width" onClick={e => e.stopPropagation()}>

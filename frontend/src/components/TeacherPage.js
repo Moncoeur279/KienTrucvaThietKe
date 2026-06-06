@@ -3,7 +3,6 @@ import apiClient from "../services/apiClient";
 import { FiSave, FiCheckCircle, FiXCircle, FiBookOpen, FiCheck, FiFileText } from "react-icons/fi";
 import "../styles/TeacherPage.css";
 
-// Client-side grade calculation
 function calcFinal(cc, gk, ck, rCC, rGK, rCK) {
     if (cc == null || gk == null || ck == null) return null;
     return Math.round((cc * rCC + gk * rGK + ck * rCK) * 100) / 100;
@@ -118,7 +117,6 @@ export default function TeacherPage() {
         } catch (err) { alert("🚫 Lỗi."); }
     };
 
-    //const selectedCls = classes.find(c => c.maLopHP === selectedClass);
 
     // Trích xuất danh sách học kỳ duy nhất của GV này, sắp xếp mới nhất lên đầu
     const semesters = Array.from(
@@ -146,7 +144,7 @@ export default function TeacherPage() {
 
     const handleSemesterChange = (sem) => {
         setSelectedSemester(sem);
-        setSelectedSubject(""); // Reset môn học khi đổi kỳ học
+        setSelectedSubject(""); 
         setSelectedClass(null);
         setClassInfo(null);
         setStudents([]);
@@ -172,7 +170,6 @@ export default function TeacherPage() {
                 <h1><FiBookOpen /> Quản lý điểm</h1>
             </div>
 
-            {/* Class selector */}
             <div className="class-selector">
                 <label>Học kỳ:</label>
                 <select className="semester-select" value={selectedSemester} onChange={e => handleSemesterChange(e.target.value)}>
@@ -205,7 +202,6 @@ export default function TeacherPage() {
                 </select>
             </div>
 
-            {/* Class info bar */}
             {classInfo && (
                 <div className="class-info-bar">
                     <div className="info-chips">
@@ -242,7 +238,6 @@ export default function TeacherPage() {
                 </div>
             )}
 
-            {/* Score table */}
             {selectedClass && (
                 <div className="score-table-wrap">
                     {loading ? <p className="table-loading-text">Đang tải...</p> : (

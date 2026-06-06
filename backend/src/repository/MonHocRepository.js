@@ -34,6 +34,10 @@ class MonHocRepository {
     async findPrerequisite(maMH, maMHTienQuyet) {
         return await db.MonHocTienQuyet.findOne({ where: { maMH, maMHTienQuyet } });
     }
+
+    async delete(maMH) {
+        return await db.MonHoc.destroy({ where: { maMH } });
+    }
 }
 
 module.exports = new MonHocRepository();

@@ -80,7 +80,6 @@ class TeacherRepository {
         );
     }
 
-    // DiemRepository functions merged:
     async getClassesByTeacher(maGV) {
         return await db.LopHP.findAll({
             where: { maGV },

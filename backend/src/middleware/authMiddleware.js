@@ -38,7 +38,6 @@ const verifyToken = (req, res, next) => {
 };
 
 /**
- * Middleware phân quyền theo vai trò
  * @param  {...string} roles - Danh sách vai trò được phép (VD: "Admin", "GiangVien", "SinhVien")
  */
 const requireRole = (...roles) => {

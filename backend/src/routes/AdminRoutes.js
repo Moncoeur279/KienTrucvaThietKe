@@ -20,6 +20,7 @@ router.put("/accounts/:id/reset-password", (req, res) => AdminController.resetPa
 router.get("/monhoc", (req, res) => MonHocController.getAll(req, res));
 router.post("/monhoc", (req, res) => MonHocController.create(req, res));
 router.put("/monhoc/:maMH", (req, res) => MonHocController.update(req, res));
+router.delete("/monhoc/:maMH", (req, res) => MonHocController.delete(req, res));
 router.post("/monhoc/:maMH/tienquyet", (req, res) => MonHocController.addPrerequisite(req, res));
 router.delete("/monhoc/:maMH/tienquyet/:maMHTQ", (req, res) => MonHocController.removePrerequisite(req, res));
 

@@ -75,6 +75,22 @@ class MonHocController {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
         }
     }
+
+    async delete(req, res) {
+        try {
+            const result = await MonHocService.delete(req.params.maMH);
+            const NhatKyRepository = require("../repository/NhatKyRepository");
+            await NhatKyRepository.log(
+                req.user.id,
+                "Xóa môn học",
+                "MonHoc",
+                `Xóa môn học mã "${req.params.maMH}"`
+            );
+            return res.json(result);
+        } catch (err) {
+            return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
+        }
+    }
 }
 
 module.exports = new MonHocController();

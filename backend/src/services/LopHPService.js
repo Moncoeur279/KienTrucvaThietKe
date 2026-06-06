@@ -31,11 +31,9 @@ class LopHPService {
         const existing = await LopHPRepository.findByMaLopHP(maLopHP);
         if (existing) throw { status: 400, message: `Mã lớp HP "${maLopHP}" đã tồn tại.` };
         
-        // Validate subject validity
         const mon = await MonHocRepository.findByMaMH(maMH);
         if (!mon) throw { status: 404, message: "Môn học không tồn tại." };
 
-        // Validate room scheduling conflict
         if (phongHoc && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
             const conflictRoom = await LopHPRepository.findConflictRoom({
                 hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc
@@ -48,7 +46,6 @@ class LopHPService {
             }
         }
 
-        // Validate teacher scheduling conflict
         if (maGV && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
             const conflictTeacher = await LopHPRepository.findConflictTeacher({
                 hocKy, namHoc, maGV, thu, tietBatDau, tietKetThuc
@@ -93,17 +90,14 @@ class LopHPService {
             }
         }
 
-        // Validate subject validity if it is being changed
         if (updateData.maMH !== undefined) {
             const mon = await MonHocRepository.findByMaMH(updateData.maMH);
             if (!mon) throw { status: 404, message: "Môn học không tồn tại." };
         }
 
-        // Merge existing values with updates for conflict checks
         const merged = { ...existing.toJSON(), ...updateData };
         const { hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, maGV } = merged;
 
-        // Validate room scheduling conflict
         if (phongHoc && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
             const conflictRoom = await LopHPRepository.findConflictRoom({
                 hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, excludeMaLopHP: maLopHP
@@ -116,7 +110,6 @@ class LopHPService {
             }
         }
 
-        // Validate teacher scheduling conflict
         if (maGV && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
             const conflictTeacher = await LopHPRepository.findConflictTeacher({
                 hocKy, namHoc, maGV, thu, tietBatDau, tietKetThuc, excludeMaLopHP: maLopHP

@@ -11,17 +11,14 @@ export default function CurriculumPage() {
     const [programDetail, setProgramDetail] = useState(null);
     const [loadingDetail, setLoadingDetail] = useState(false);
     
-    // Dropdown filters
     const [selectedNganh, setSelectedNganh] = useState("CNTT");
     const [selectedKhoa, setSelectedKhoa] = useState("");
 
-    // Modal Create state
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newNganh, setNewNganh] = useState("CNTT");
     const [newKhoa, setNewKhoa] = useState("");
     const [cloneFromID, setCloneFromID] = useState("");
 
-    // Modal Add Subject state
     const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
     const [addSemesterTarget, setAddSemesterTarget] = useState(1);
     const [allSubjects, setAllSubjects] = useState([]);
@@ -37,7 +34,6 @@ export default function CurriculumPage() {
                 const list = data.list || [];
                 setPrograms(list);
                 
-                // Select a default program version based on filter
                 let matching = list.find(p => p.maNganh === selectedNganh);
                 if (matching) {
                     setSelectedProgram(matching);
@@ -123,7 +119,6 @@ export default function CurriculumPage() {
                 setShowCreateModal(false);
                 setNewKhoa("");
                 setCloneFromID("");
-                // Refresh list and select the new program
                 const listRes = await apiClient.get("/api/admin/ctdt");
                 const listData = await listRes.json();
                 if (listRes.ok) {
@@ -224,7 +219,6 @@ export default function CurriculumPage() {
             (sub.maMH || "").toLowerCase().includes(searchSubject.toLowerCase()) ||
             (sub.tenMH || "").toLowerCase().includes(searchSubject.toLowerCase());
         
-        // Exclude subjects already in this program
         const alreadyInCtdt = programDetail?.subjects?.some(s => s.maMH === sub.maMH);
         return matchesSearch && !alreadyInCtdt;
     });

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
-import { FiPlus, FiEdit2, FiX, FiSearch, FiLink } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiX, FiSearch, FiLink, FiTrash2 } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
 export default function MonHocPage() {
@@ -12,7 +12,6 @@ export default function MonHocPage() {
     const [editingMH, setEditingMH] = useState(null);
     const [formLoading, setFormLoading] = useState(false);
 
-    // Form fields
     const [fMaMH, setFMaMH] = useState("");
     const [fTenMH, setFTenMH] = useState("");
     const [fSoTC, setFSoTC] = useState("");
@@ -20,7 +19,6 @@ export default function MonHocPage() {
     const [fGK, setFGK] = useState("");
     const [fCK, setFCK] = useState("");
 
-    // Prerequisite modal
     const [showTQModal, setShowTQModal] = useState(false);
     const [tqTarget, setTqTarget] = useState(null);
     const [tqMaMH, setTqMaMH] = useState("");
@@ -91,6 +89,16 @@ export default function MonHocPage() {
         } catch (err) { alert("🚫 Lỗi."); }
     };
 
+    const handleDeleteMH = async (maMH) => {
+        if (!window.confirm(`Bạn có chắc chắn muốn xóa môn học "${maMH}" không?`)) return;
+        try {
+            const res = await apiClient.delete(`/api/admin/monhoc/${maMH}`);
+            const data = await res.json();
+            if (res.ok) { alert("✅ " + (data.message || "Xóa môn học thành công.")); fetchData(); }
+            else alert("❌ " + (data.message || "Lỗi."));
+        } catch (err) { alert("🚫 Lỗi."); }
+    };
+
     const pctLabel = (v) => v != null ? `${Math.round(v * 100)}%` : "-";
 
     return (
@@ -143,6 +151,7 @@ export default function MonHocPage() {
                                         <div className="td-actions-wrapper">
                                             <button className="action-btn btn-action-edit" onClick={() => openEdit(m)} title="Sửa"><FiEdit2 /></button>
                                             <button className="action-btn btn-action-reset" onClick={() => openTQModal(m)} title="Gán tiên quyết"><FiLink /></button>
+                                            <button className="action-btn btn-action-delete" onClick={() => handleDeleteMH(m.maMH)} title="Xóa"><FiTrash2 /></button>
                                         </div>
                                     </td>
                                 </tr>

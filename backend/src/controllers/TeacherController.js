@@ -69,7 +69,6 @@ class TeacherController {
         }
     };
 
-    // DiemController methods merged:
     async getMyClasses(req, res) {
         try {
             const maGV = req.user.maGV;

@@ -44,7 +44,6 @@ export default function AdminDashboard() {
             .catch(() => setLoading(false));
     }, []);
 
-    // Format current time
     const now = new Date();
     const timeStr = now.toLocaleDateString("vi-VN", {
         weekday: "long", year: "numeric", month: "long", day: "numeric"
@@ -142,9 +141,7 @@ export default function AdminDashboard() {
                     ))}
                 </div>
 
-                {/* Main Grid: Registration + Activities */}
                 <div className="dash-main-grid">
-                    {/* Registration Period */}
                     <div
                         className="dash-glass-card"
                         onClick={() => navigate("/admin/dotdangky")}
@@ -214,7 +211,7 @@ export default function AdminDashboard() {
                         </div>
                     </div>
 
-                    {/* Activity Feed */}
+
                     <div className="dash-glass-card dash-activity">
                         <h2 className="dash-section-title">
                             <span className="dash-section-icon icon-activity">

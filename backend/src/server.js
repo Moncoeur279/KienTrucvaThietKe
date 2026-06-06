@@ -16,14 +16,12 @@ app.use(express.json());
 // ROUTE
 const authRoutes = require("./routes/AuthRoutes");
 const teacherRoutes = require("./routes/TeacherRoutes");
-const phucKhaoRoutes = require("./routes/phucKhaoRoutes");
 const studentRoutes = require("./routes/StudentRoutes");
 const adminRoutes = require("./routes/AdminRoutes");
 const dangKyHocRoutes = require("./routes/DangKyHocRoutes");
 
 app.use("/api/auth", authRoutes);
 app.use("/api/teacher", teacherRoutes);
-app.use("/api/phuckhao", phucKhaoRoutes);
 app.use("/api/student", studentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/dangkyhoc", dangKyHocRoutes);
@@ -39,4 +37,9 @@ const startServer = async () => {
         process.exit(1);
     }
 };
-startServer();
+
+if (require.main === module) {
+    startServer();
+}
+
+module.exports = app;

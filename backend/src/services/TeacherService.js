@@ -58,7 +58,6 @@ class TeacherService {
         return await TeacherRepository.getTyLeByMaMH(maMH);
     }
 
-    // DiemService functions merged:
     getLetterGrade(score) {
         if (score == null) return null;
         if (score >= 8.5) return "A";
@@ -143,6 +142,17 @@ class TeacherService {
         let updated = 0;
         for (const item of scoresArray) {
             const { mssv, diemCC, diemGK, diemCK } = item;
+
+            if (diemCC !== undefined && diemCC !== null && (diemCC < 0 || diemCC > 10)) {
+                throw { status: 400, message: "Điểm chuyên cần phải nằm trong khoảng từ 0 đến 10." };
+            }
+            if (diemGK !== undefined && diemGK !== null && (diemGK < 0 || diemGK > 10)) {
+                throw { status: 400, message: "Điểm giữa kỳ phải nằm trong khoảng từ 0 đến 10." };
+            }
+            if (diemCK !== undefined && diemCK !== null && (diemCK < 0 || diemCK > 10)) {
+                throw { status: 400, message: "Điểm cuối kỳ phải nằm trong khoảng từ 0 đến 10." };
+            }
+
             const diemTB = this.calcFinal(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
             const xepLoai = this.getLetterGrade(diemTB);
 

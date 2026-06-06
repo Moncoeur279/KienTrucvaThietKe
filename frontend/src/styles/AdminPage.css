@@ -449,6 +449,16 @@
     background: #e1bee7;
 }
 
+.btn-action-delete {
+    background: #ffebee;
+    color: #c62828;
+}
+
+.btn-action-delete:hover {
+    background: #ffcdd2;
+    color: #ef4444;
+}
+
 /* ===== Modal ===== */
 .modal-overlay {
     position: fixed;

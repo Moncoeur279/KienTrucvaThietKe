@@ -4,7 +4,6 @@ import apiClient from "../services/apiClient";
 import { FiBookOpen, FiCheck, FiX, FiClock, FiAlertCircle, FiList } from "react-icons/fi";
 import "../styles/RegistrationPage.css";
 
-// Dynamic curriculum loaded from database
 
 export default function RegistrationPage() {
     const userData = JSON.parse(localStorage.getItem("userData")) || {};
@@ -20,7 +19,6 @@ export default function RegistrationPage() {
     const [showAllClasses, setShowAllClasses] = useState(isFinishedCohort);
     const [curriculumSubjects, setCurriculumSubjects] = useState([]);
 
-    // Calculate student dynamic curriculum semester based on cohort and active dot
     let svSemester = 1;
     if (activeDot && activeDot.namHoc) {
         const startYear = parseInt(activeDot.namHoc.split("-")[0]);
@@ -140,7 +138,6 @@ export default function RegistrationPage() {
                 </div>
             ) : (
                 <>
-                    {/* Info bar */}
                     <div className="reg-info-bar">
                         <div className="reg-info-item">
                             <FiClock />
@@ -152,7 +149,6 @@ export default function RegistrationPage() {
                         </div>
                     </div>
 
-                    {/* Registered section */}
                     {registered.length > 0 && (
                         <div className="reg-section">
                             <h2 className="section-title">
@@ -207,7 +203,6 @@ export default function RegistrationPage() {
                         </div>
                     )}
 
-                    {/* Available classes */}
                     <div className="reg-section">
                         <div className="section-header classes-section-header">
                             <div className="header-title-container">

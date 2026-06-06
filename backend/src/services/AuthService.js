@@ -8,7 +8,7 @@ class AuthService {
      * Đăng nhập bằng tên tài khoản + mật khẩu
      * @param {string} tenTaiKhoan
      * @param {string} matKhau
-     * @returns {{ token, user }} JWT token và thông tin user
+     * @returns {{ token, user }} 
      */
     async login(tenTaiKhoan, matKhau) {
         // 1. Tìm tài khoản

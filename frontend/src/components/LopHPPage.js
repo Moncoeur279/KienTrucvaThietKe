@@ -4,7 +4,6 @@ import apiClient from "../services/apiClient";
 import { FiPlus, FiEdit2, FiX, FiSearch, FiFilter, FiCalendar, FiInfo, FiClock, FiArrowLeft } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
-// Dynamic curriculum loaded from database
 
 function SearchableSelect({ value, onChange, options, placeholder }) {
     const [search, setSearch] = useState("");
@@ -87,12 +86,10 @@ export default function LopHPPage() {
     const [editingLHP, setEditingLHP] = useState(null);
     const [formLoading, setFormLoading] = useState(false);
 
-    // Dropdown data
     const [giangViens, setGiangViens] = useState([]);
     const [monHocs, setMonHocs] = useState([]);
     const [subjectSemesters, setSubjectSemesters] = useState({});
 
-    // Form
     const [fMaLHP, setFMaLHP] = useState("");
     const [fMaMH, setFMaMH] = useState("");
     const [fMaGV, setFMaGV] = useState("");
@@ -107,7 +104,6 @@ export default function LopHPPage() {
     const [selStart, setSelStart] = useState(null);
     const [hoveredCell, setHoveredCell] = useState(null);
 
-    // Roster states
     const [selectedLHPForRoster, setSelectedLHPForRoster] = useState(null);
     const [rosterStudents, setRosterStudents] = useState([]);
     const [rosterLoading, setRosterLoading] = useState(false);
@@ -118,7 +114,6 @@ export default function LopHPPage() {
         yearsOptions.push(`${y}-${y + 1}`);
     }
 
-    // Dynamic filtering of subjects in form based on selected semester (HK1 -> odd sem, HK2 -> even sem)
     const filteredMonHocs = monHocs.filter(m => {
         const sem = subjectSemesters[m.maMH];
         if (fHocKy === "1") {
@@ -130,14 +125,12 @@ export default function LopHPPage() {
         return true;
     });
 
-    // Auto-generate Class code (maLopHP) based on cohort calculation from curriculum semester
     useEffect(() => {
         if (!editingLHP && fMaMH && fHocKy && fNamHoc) {
             const startYear = parseInt(fNamHoc.split("-")[0]);
             if (startYear && startYear > 2000) {
                 const sem = subjectSemesters[fMaMH] || 1;
 
-                // Calculate the target cohort year (khóa tuyển sinh của SV học môn này)
                 const studyYear = Math.ceil(sem / 2);
                 const cohortYear = startYear - (studyYear - 1);
                 const cohortShort = String(cohortYear).slice(-2);
@@ -256,7 +249,6 @@ export default function LopHPPage() {
         return d[t] || "-";
     };
 
-    // Extract unique namHoc values for filter
     const namHocOptions = [...new Set(lopHPs.map(c => c.namHoc).filter(Boolean))].sort();
 
     if (selectedLHPForRoster) {
