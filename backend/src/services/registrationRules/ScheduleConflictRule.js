@@ -7,7 +7,7 @@ class ScheduleConflictRule extends RegistrationRule {
         const activeDot = context.activeDot;
         if (lopHP && activeDot) {
             const registered = await DangKyHocRepository.getRegisteredClasses(
-                mssv, activeDot.hocKy, activeDot.namHoc
+                mssv, activeDot.hocKy, activeDot.namHoc, context.transaction
             );
             context.registered = registered;
 

@@ -1,3 +1,4 @@
+const db = require("../models");
 const DangKyHocRepository = require("../repository/DangKyHocRepository");
 const ActiveDotRule = require("./registrationRules/ActiveDotRule");
 const ClassExistsRule = require("./registrationRules/ClassExistsRule");
@@ -21,8 +22,8 @@ class DangKyHocService {
     /**
      * Lấy đợt đăng ký đang mở
      */
-    async getActiveDot(user) {
-        return await DangKyHocRepository.getActiveDot(user);
+    async getActiveDot(user, transaction = null) {
+        return await DangKyHocRepository.getActiveDot(user, transaction);
     }
 
     /**
@@ -181,51 +182,55 @@ class DangKyHocService {
      * Đăng ký lớp HP
      */
     async register(mssv, maLopHP) {
-        const context = {};
+        return await db.sequelize.transaction(async (transaction) => {
+            const context = { transaction };
 
-        // Chạy qua tất cả các luật validation được cấu hình theo mẫu Strategy
-        for (const rule of registrationRules) {
-            await rule.validate(mssv, maLopHP, context);
-        }
+            // Chạy qua tất cả các luật validation được cấu hình theo mẫu Strategy
+            for (const rule of registrationRules) {
+                await rule.validate(mssv, maLopHP, context);
+            }
 
-        // Thực hiện đăng ký
-        await DangKyHocRepository.register(mssv, maLopHP);
+            // Thực hiện đăng ký
+            await DangKyHocRepository.register(mssv, maLopHP, transaction);
 
-        // Tăng sĩ số
-        await DangKyHocRepository.incrementClassSize(maLopHP);
+            // Tăng sĩ số
+            await DangKyHocRepository.incrementClassSize(maLopHP, transaction);
 
-        // Tạo bản ghi điểm mặc định
-        await DangKyHocRepository.createDefaultDiem(mssv, maLopHP);
+            // Tạo bản ghi điểm mặc định
+            await DangKyHocRepository.createDefaultDiem(mssv, maLopHP, transaction);
 
-        return { message: `Đăng ký lớp ${maLopHP} thành công.` };
+            return { message: `Đăng ký lớp ${maLopHP} thành công.` };
+        });
     }
 
     /**
      * Hủy đăng ký lớp HP
      */
     async unregister(mssv, maLopHP) {
-        // Kiểm tra đợt đăng ký đang mở
-        const activeDot = await this.getActiveDot({ vaiTro: "SinhVien", mssv });
-        if (!activeDot) {
-            throw { status: 400, message: "Không thể hủy đăng ký ngoài thời gian đăng ký." };
-        }
+        return await db.sequelize.transaction(async (transaction) => {
+            // Kiểm tra đợt đăng ký đang mở
+            const activeDot = await this.getActiveDot({ vaiTro: "SinhVien", mssv }, transaction);
+            if (!activeDot) {
+                throw { status: 400, message: "Không thể hủy đăng ký ngoài thời gian đăng ký." };
+            }
 
-        // Kiểm tra đã đăng ký chưa
-        const existing = await DangKyHocRepository.checkRegistration(mssv, maLopHP);
-        if (!existing) {
-            throw { status: 400, message: "Bạn chưa đăng ký lớp này." };
-        }
+            // Kiểm tra đã đăng ký chưa
+            const existing = await DangKyHocRepository.checkRegistration(mssv, maLopHP, transaction);
+            if (!existing) {
+                throw { status: 400, message: "Bạn chưa đăng ký lớp này." };
+            }
 
-        // Hủy đăng ký
-        await DangKyHocRepository.unregister(mssv, maLopHP);
+            // Hủy đăng ký
+            await DangKyHocRepository.unregister(mssv, maLopHP, transaction);
 
-        // Giảm sĩ số
-        await DangKyHocRepository.decrementClassSize(maLopHP);
+            // Giảm sĩ số
+            await DangKyHocRepository.decrementClassSize(maLopHP, transaction);
 
-        // Xóa bản ghi điểm
-        await DangKyHocRepository.deleteDiem(mssv, maLopHP);
+            // Xóa bản ghi điểm
+            await DangKyHocRepository.deleteDiem(mssv, maLopHP, transaction);
 
-        return { message: `Đã hủy đăng ký lớp ${maLopHP}.` };
+            return { message: `Đã hủy đăng ký lớp ${maLopHP}.` };
+        });
     }
 }
 

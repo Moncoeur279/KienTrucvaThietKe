@@ -5,9 +5,9 @@ class PrerequisitesRule extends RegistrationRule {
     async validate(mssv, maLopHP, context) {
         const lopHP = context.lopHP;
         if (lopHP) {
-            const prerequisites = await DangKyHocRepository.getPrerequisites(lopHP.maMH);
+            const prerequisites = await DangKyHocRepository.getPrerequisites(lopHP.maMH, context.transaction);
             if (prerequisites.length > 0) {
-                const passedSubjects = await DangKyHocRepository.getPassedSubjects(mssv);
+                const passedSubjects = await DangKyHocRepository.getPassedSubjects(mssv, context.transaction);
                 const passedMaMH = passedSubjects.map(d => d.LopHP?.maMH).filter(Boolean);
 
                 for (const prereq of prerequisites) {

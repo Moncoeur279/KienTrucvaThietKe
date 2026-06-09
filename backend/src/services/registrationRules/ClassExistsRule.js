@@ -3,7 +3,7 @@ const DangKyHocRepository = require("../../repository/DangKyHocRepository");
 
 class ClassExistsRule extends RegistrationRule {
     async validate(mssv, maLopHP, context) {
-        const lopHP = await DangKyHocRepository.findClassByMaLopHP(maLopHP);
+        const lopHP = await DangKyHocRepository.findClassByMaLopHP(maLopHP, context.transaction);
         if (!lopHP) {
             throw { status: 404, message: "Không tìm thấy lớp học phần." };
         }

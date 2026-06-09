@@ -5,17 +5,18 @@ class DangKyHocRepository {
     /**
      * Lấy đợt đăng ký đang mở (ngày hiện tại nằm trong khoảng ngayBatDau - ngayKetThuc)
      */
-    async getActiveDot(user) {
+    async getActiveDot(user, transaction = null) {
         if (!user || user.vaiTro !== "SinhVien") {
             return await db.DotDangKy.findOne({
                 where: {
                     ngayBatDau: { [Op.lte]: db.sequelize.literal('GETDATE()') },
                     ngayKetThuc: { [Op.gte]: db.sequelize.literal('GETDATE()') },
                 },
+                transaction,
             });
         }
 
-        const sinhVien = await db.SinhVien.findOne({ where: { mssv: user.mssv } });
+        const sinhVien = await db.SinhVien.findOne({ where: { mssv: user.mssv }, transaction });
         if (!sinhVien) return null;
 
         const cohort = parseInt(sinhVien.khoaHoc);
@@ -37,6 +38,7 @@ class DangKyHocRepository {
                 ngayKetThuc: { [Op.gte]: db.sequelize.literal('GETDATE()') },
                 khoaHoc: { [Op.in]: cohortCondition }
             },
+            transaction,
         });
     }
 
@@ -91,7 +93,7 @@ class DangKyHocRepository {
     /**
      * Lấy danh sách môn đã đăng ký của sinh viên theo đợt
      */
-    async getRegisteredClasses(mssv, hocKy, namHoc) {
+    async getRegisteredClasses(mssv, hocKy, namHoc, transaction = null) {
         return await db.DangKyHoc.findAll({
             where: { mssv },
             include: [
@@ -104,6 +106,7 @@ class DangKyHocRepository {
                     ],
                 },
             ],
+            transaction,
         });
     }
 
@@ -125,71 +128,77 @@ class DangKyHocRepository {
     /**
      * Kiểm tra sinh viên đã đăng ký lớp HP này chưa
      */
-    async checkRegistration(mssv, maLopHP) {
-        return await db.DangKyHoc.findOne({ where: { mssv, maLopHP } });
+    async checkRegistration(mssv, maLopHP, transaction = null) {
+        return await db.DangKyHoc.findOne({ where: { mssv, maLopHP }, transaction });
     }
 
     /**
      * Kiểm tra sinh viên đã đăng ký môn này trong cùng kỳ chưa
      */
-    async checkSameSubjectInSemester(mssv, maMH, hocKy, namHoc) {
+    async checkSameSubjectInSemester(mssv, maMH, hocKy, namHoc, transaction = null) {
         return await db.DangKyHoc.findOne({
             where: { mssv },
             include: [{
                 model: db.LopHP,
                 where: { maMH, hocKy, namHoc },
             }],
+            transaction,
         });
     }
 
     /**
      * Đăng ký lớp HP
      */
-    async register(mssv, maLopHP) {
+    async register(mssv, maLopHP, transaction = null) {
         return await db.DangKyHoc.create({
             mssv,
             maLopHP,
             ngayDangKy: db.sequelize.literal('GETDATE()'),
             trangThai: "DaDangKy",
-        });
+        }, { transaction });
     }
 
     /**
      * Hủy đăng ký
      */
-    async unregister(mssv, maLopHP) {
-        return await db.DangKyHoc.destroy({ where: { mssv, maLopHP } });
+    async unregister(mssv, maLopHP, transaction = null) {
+        return await db.DangKyHoc.destroy({ where: { mssv, maLopHP }, transaction });
     }
 
     /**
      * Tìm lớp HP theo mã
      */
-    async findClassByMaLopHP(maLopHP) {
-        return await db.LopHP.findByPk(maLopHP, {
+    async findClassByMaLopHP(maLopHP, transaction = null) {
+        const options = {
             include: [
                 { model: db.MonHoc, attributes: ["maMH", "tenMH", "soTinChi"] },
             ],
-        });
+        };
+        if (transaction) {
+            options.transaction = transaction;
+            options.lock = true;
+        }
+        return await db.LopHP.findByPk(maLopHP, options);
     }
 
     /**
      * Tăng sĩ số hiện tại
      */
-    async incrementClassSize(maLopHP) {
-        return await db.LopHP.increment("siSoHienTai", { by: 1, where: { maLopHP } });
+    async incrementClassSize(maLopHP, transaction = null) {
+        return await db.LopHP.increment("siSoHienTai", { by: 1, where: { maLopHP }, transaction });
     }
 
     /**
      * Giảm sĩ số hiện tại
      */
-    async decrementClassSize(maLopHP) {
-        return await db.LopHP.increment("siSoHienTai", { by: -1, where: { maLopHP } });
+    async decrementClassSize(maLopHP, transaction = null) {
+        return await db.LopHP.increment("siSoHienTai", { by: -1, where: { maLopHP }, transaction });
     }
 
     /**
      * Lấy điểm đã đậu của sinh viên (để check môn tiên quyết)
      */
-    async getPassedSubjects(mssv) {
+    async getPassedSubjects(mssv, transaction = null) {
         return await db.Diem.findAll({
             where: {
                 mssv,
@@ -200,22 +209,24 @@ class DangKyHocRepository {
                 attributes: ["maMH"],
                 include: [{ model: db.MonHoc, attributes: ["maMH", "tenMH"] }],
             }],
+            transaction,
         });
     }
 
     /**
      * Lấy danh sách môn tiên quyết
      */
-    async getPrerequisites(maMH) {
+    async getPrerequisites(maMH, transaction = null) {
         return await db.MonHocTienQuyet.findAll({
             where: { maMH },
+            transaction,
         });
     }
 
     /**
      * Tạo bản ghi điểm mặc định khi đăng ký
      */
-    async createDefaultDiem(mssv, maLopHP) {
+    async createDefaultDiem(mssv, maLopHP, transaction = null) {
         return await db.Diem.create({
             mssv,
             maLopHP,
@@ -224,14 +235,14 @@ class DangKyHocRepository {
             diemCK: null,
             diemTB: null,
             TrangThai: "ChuaCongBo",
-        });
+        }, { transaction });
     }
 
     /**
      * Xóa bản ghi điểm khi hủy đăng ký
      */
-    async deleteDiem(mssv, maLopHP) {
-        return await db.Diem.destroy({ where: { mssv, maLopHP } });
+    async deleteDiem(mssv, maLopHP, transaction = null) {
+        return await db.Diem.destroy({ where: { mssv, maLopHP }, transaction });
     }
 }
 
