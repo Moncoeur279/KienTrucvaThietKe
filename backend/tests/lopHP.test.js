@@ -81,6 +81,14 @@ describe("USE CASE 5: QUẢN LÝ LỚP HỌC PHẦN (CLASS MANAGING)", () => {
 
     afterAll(async () => {
         const db = require("../src/models");
+        // Dọn dữ liệu test đã tạo để tránh tích tụ rác trong DB
+        try {
+            await db.Diem.destroy({ where: { maLopHP } });
+            await db.DangKyHoc.destroy({ where: { maLopHP } });
+            await db.LopHP.destroy({ where: { maLopHP } });
+        } catch (e) {
+            console.error("Lỗi dọn dữ liệu test lopHP:", e.message || e);
+        }
         await db.sequelize.close();
     });
 });

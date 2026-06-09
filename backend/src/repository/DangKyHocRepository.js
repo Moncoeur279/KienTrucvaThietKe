@@ -1,5 +1,5 @@
 const db = require("../models");
-const { Op } = require("sequelize");
+const { Op, TableHints } = require("sequelize");
 
 class DangKyHocRepository {
     /**
@@ -169,16 +169,22 @@ class DangKyHocRepository {
      * Tìm lớp HP theo mã
      */
     async findClassByMaLopHP(maLopHP, transaction = null) {
-        const options = {
+        if (transaction) {
+            // Query with lock but WITHOUT include to ensure SQL Server locks the row properly
+            const lopHP = await db.LopHP.findByPk(maLopHP, { transaction, tableHint: TableHints.UPDLOCK });
+            if (!lopHP) return null;
+
+            // Fetch association separately
+            const monHoc = await db.MonHoc.findByPk(lopHP.maMH, { transaction });
+            lopHP.setDataValue("MonHoc", monHoc);
+            return lopHP;
+        }
+
+        return await db.LopHP.findByPk(maLopHP, {
             include: [
                 { model: db.MonHoc, attributes: ["maMH", "tenMH", "soTinChi"] },
             ],
-        };
-        if (transaction) {
-            options.transaction = transaction;
-            options.lock = true;
-        }
-        return await db.LopHP.findByPk(maLopHP, options);
+        });
     }
 
     /**

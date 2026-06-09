@@ -7,6 +7,7 @@ describe("USE CASE 4: ĐĂNG KÝ MÔN HỌC (REGISTRATION)", () => {
     let adminToken;
     let studentToken;
     let maLopHP = "LHP252BAS130201"; // Lớp Tiếng Anh E2 kỳ 2 năm 2025-2026 trong DB mẫu
+    let createdDotId = null;         // id đợt đăng ký do TC05 tạo (để dọn)
 
     beforeAll(async () => {
         const adminRes = await request(app)
@@ -76,11 +77,20 @@ describe("USE CASE 4: ĐĂNG KÝ MÔN HỌC (REGISTRATION)", () => {
         
         expect(res.statusCode).toBe(201);
         expect(res.body.dot).toHaveProperty("namHoc", "2026-2027");
+        createdDotId = res.body.dot?.id ?? null;
         console.log("   ✅ [PASS] UC4 - TC05: Admin tạo mới một đợt đăng ký môn học thành công (2026-2027)");
     });
 
     afterAll(async () => {
         const db = require("../src/models");
+        // Dọn đợt đăng ký do TC05 tạo để tránh tích tụ rác (không đụng dữ liệu seed)
+        try {
+            if (createdDotId) {
+                await db.DotDangKy.destroy({ where: { id: createdDotId } });
+            }
+        } catch (e) {
+            console.error("Lỗi dọn dữ liệu test dangKyHoc:", e.message || e);
+        }
         await db.sequelize.close();
     });
 });

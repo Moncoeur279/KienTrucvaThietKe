@@ -7,6 +7,8 @@ describe("USE CASE 6: QUẢN LÝ MÔN HỌC VÀ CHƯƠNG TRÌNH ĐÀO TẠO (CUR
     let adminToken;
     let maMH = "INT14" + Math.floor(Math.random() * 9000 + 1000); // Randomize subject code
     let khoaApDung = (2030 + Math.floor(Math.random() * 20)).toString(); // Randomize curriculum year to avoid conflicts
+    let createdCtdtId = null;       // id CTĐT do TC04 tạo (để dọn)
+    let addedSubjectToCtdt1 = false; // TC05 có thêm INT1101 vào CTĐT id=1 hay không
 
     beforeAll(async () => {
         const adminRes = await request(app)
@@ -76,6 +78,7 @@ describe("USE CASE 6: QUẢN LÝ MÔN HỌC VÀ CHƯƠNG TRÌNH ĐÀO TẠO (CUR
         
         expect(res.statusCode).toBe(201);
         expect(res.body.ctdt).toHaveProperty("khoaApDung", khoaApDung);
+        createdCtdtId = res.body.ctdt?.id ?? null;
         console.log(`   ✅ [PASS] UC6 - TC04: Admin tạo mới một chương trình đào tạo thành công (Khóa: ${khoaApDung})`);
     });
 
@@ -92,6 +95,7 @@ describe("USE CASE 6: QUẢN LÝ MÔN HỌC VÀ CHƯƠNG TRÌNH ĐÀO TẠO (CUR
             .send(payload);
         
         expect([200, 400]).toContain(res.statusCode); // 400 nếu môn này đã có trong CTĐT
+        if (res.statusCode === 200) addedSubjectToCtdt1 = true; // chỉ dọn nếu chính test này thêm vào
         console.log("   ✅ [PASS] UC6 - TC05: Admin thêm môn học vào học kỳ gợi ý trong CTĐT (Hoặc xử lý trùng môn)");
     });
 
@@ -122,6 +126,25 @@ describe("USE CASE 6: QUẢN LÝ MÔN HỌC VÀ CHƯƠNG TRÌNH ĐÀO TẠO (CUR
 
     afterAll(async () => {
         const db = require("../src/models");
+        // Dọn dữ liệu test đã tạo để tránh tích tụ rác trong DB
+        try {
+            // Gỡ liên kết tiên quyết + môn học do test tạo (phòng khi TC07 không chạy)
+            await db.MonHocTienQuyet.destroy({ where: { maMH } });
+            await db.MonHoc.destroy({ where: { maMH } });
+
+            // Xóa CTĐT do TC04 tạo (kèm chi tiết)
+            if (createdCtdtId) {
+                await db.ChiTietChuongTrinh.destroy({ where: { chuongTrinhID: createdCtdtId } });
+                await db.ChuongTrinhDaoTao.destroy({ where: { id: createdCtdtId } });
+            }
+
+            // Gỡ môn INT1101 mà TC05 đã thêm vào CTĐT id=1 (chỉ khi chính test này thêm)
+            if (addedSubjectToCtdt1) {
+                await db.ChiTietChuongTrinh.destroy({ where: { chuongTrinhID: 1, maMH: "INT1101" } });
+            }
+        } catch (e) {
+            console.error("Lỗi dọn dữ liệu test curriculum:", e.message || e);
+        }
         await db.sequelize.close();
     });
 });
