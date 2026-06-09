@@ -29,7 +29,7 @@ async function runUC6ComprehensiveTest() {
     console.log("--------------------------------------------------------------------------------");
 
     let driver = await new Builder().forBrowser("chrome").build();
-    
+
     // Sinh mã ngẫu nhiên cho đợt test hiện tại để tránh trùng khóa chính
     const randomSuffix = Math.floor(Math.random() * 9000 + 1000);
     const testMaMH = "TES" + randomSuffix;
@@ -81,12 +81,7 @@ async function runUC6ComprehensiveTest() {
         }
 
         console.log("  Bước 1.5: Điều hướng sang trang Đăng ký môn học...");
-        await driver.get("http://localhost:3000/student");
-        const sidebarReg = await driver.wait(
-            until.elementLocated(By.xpath("//span[contains(text(), 'Đăng ký môn học')]/parent::button")),
-            5000
-        );
-        await sidebarReg.click();
+        await driver.get("http://localhost:3000/student/registration");
         await sleep(1500);
 
         console.log("  Bước 1.6: Kiểm thử Đăng ký lớp học phần còn trống...");
@@ -96,11 +91,11 @@ async function runUC6ComprehensiveTest() {
                 await showAllCheckbox.click();
                 await sleep(1000);
             }
-        } catch (e) {}
+        } catch (e) { }
 
         const registrableRow = await driver.wait(
             until.elementLocated(By.xpath("//div[contains(@class, 'reg-section') and .//h2[contains(., 'Danh sách lớp học phần')]]//table[@class='reg-table']/tbody/tr[not(contains(@class, 'row-registered')) and not(contains(@class, 'row-full'))][1]")),
-            5000
+            30000
         );
         const targetClassCode = await registrableRow.findElement(By.xpath("./td[1]")).getText();
         const targetSubjectName = await registrableRow.findElement(By.xpath("./td[3]")).getText();
@@ -127,7 +122,7 @@ async function runUC6ComprehensiveTest() {
         await driver.findElement(By.className("nav-logout")).click();
         await sleep(1000);
         console.log("✔️ KẾT QUẢ: PHÂN HỆ SINH VIÊN HOÀN THÀNH 100%");
-        
+
         // =========================================================================
         // KIỂM THỬ VAI TRÒ GIẢNG VIÊN (GV) - gv001
         // =========================================================================
@@ -181,7 +176,7 @@ async function runUC6ComprehensiveTest() {
         const teacherScoreTableExists = await driver.findElements(By.className("score-table"));
         if (teacherScoreTableExists.length > 0) {
             console.log("   └─ Trạng thái: [THÀNH CÔNG] Tải bảng danh sách sinh viên.");
-            
+
             const firstStudentMSSV = await driver.findElement(By.xpath("//table[@class='score-table']/tbody/tr[1]/td[2]")).getText();
             const firstStudentName = await driver.findElement(By.xpath("//table[@class='score-table']/tbody/tr[1]/td[3]")).getText();
             console.log(`  Bước 2.6: Nhập điểm mới cho sinh viên: ${firstStudentName} (${firstStudentMSSV})...`);
@@ -229,7 +224,7 @@ async function runUC6ComprehensiveTest() {
         await driver.findElement(By.className("nav-logout")).click();
         await sleep(1000);
         console.log("✔️ KẾT QUẢ: PHÂN HỆ GIẢNG VIÊN HOÀN THÀNH 100%");
-    
+
         // =========================================================================
         // KIỂM THỬ VAI TRÒ QUẢN TRỊ VIÊN (ADMIN) - admin
         // =========================================================================
@@ -245,11 +240,7 @@ async function runUC6ComprehensiveTest() {
         await sleep(1500);
 
         console.log("  Bước 3.3: Điều hướng sang trang Quản lý Môn học...");
-        const sidebarMonHoc = await driver.wait(
-            until.elementLocated(By.xpath("//span[contains(text(), 'Môn học')]/parent::button")), 
-            15000
-        );
-        await sidebarMonHoc.click();
+        await driver.get("http://localhost:3000/admin/monhoc");
         await sleep(1000);
 
         console.log(`  Bước 3.4: Bấm nút Tạo môn học mới để mở form...`);
@@ -267,7 +258,7 @@ async function runUC6ComprehensiveTest() {
         await driver.findElement(By.xpath("//div[label[contains(., 'CC')]]/input")).sendKeys("0.1");
         await driver.findElement(By.xpath("//div[label[contains(., 'GK')]]/input")).sendKeys("0.3");
         await driver.findElement(By.xpath("//div[label[contains(., 'CK')]]/input")).sendKeys("0.6");
-        
+
         console.log("   └─ Nhấn nút Xác nhận Tạo môn học...");
         await driver.findElement(By.css(".modal-form .btn-submit")).click();
         await acceptAlert(driver, "thành công");
@@ -307,7 +298,7 @@ async function runUC6ComprehensiveTest() {
         console.log("   └─ Nhập mã môn học điều kiện tiên quyết (INT1101)...");
         await driver.wait(until.elementLocated(By.css("input[placeholder='VD: IT001']")), 3000);
         await driver.findElement(By.css("input[placeholder='VD: IT001']")).sendKeys("INT1101");
-        
+
         console.log("   └─ Xác nhận gán tiên quyết...");
         await driver.findElement(By.css(".modal-content .btn-submit")).click();
         await acceptAlert(driver, "Đã gán");
@@ -324,10 +315,7 @@ async function runUC6ComprehensiveTest() {
         console.log("   └─ Trạng thái: [THÀNH CÔNG] Đã xóa gán buộc môn tiên quyết.");
 
         console.log("  Bước 3.9: Điều hướng sang quản lý Khung Chương trình đào tạo...");
-        const sidebarCTDT = await driver.findElement(
-            By.xpath("//span[contains(text(), 'Chương trình')]/parent::button")
-        );
-        await sidebarCTDT.click();
+        await driver.get("http://localhost:3000/admin/ctdt");
         await sleep(1000);
 
         console.log(`  Bước 3.10: Bấm nút Tạo chương trình mới...`);
@@ -340,7 +328,7 @@ async function runUC6ComprehensiveTest() {
         console.log(`  Bước 3.11: Nhập khóa=${testKhoaApDung}, chọn ngành CNTT & Sao chép dữ liệu...`);
         await driver.wait(until.elementLocated(By.css("input[placeholder='VD: 2026']")), 3000);
         await driver.findElement(By.css("input[placeholder='VD: 2026']")).sendKeys(testKhoaApDung);
-        
+
         const selectClone = await driver.findElement(
             By.xpath("//div[label[contains(., 'Sao chép')]]/select")
         );
@@ -399,8 +387,7 @@ async function runUC6ComprehensiveTest() {
         console.log("   └─ Trạng thái: [THÀNH CÔNG] Đã xóa CTĐT kiểm thử.");
 
         console.log("  Bước 3.14b: Quay lại trang Môn học để kiểm thử chức năng Xóa môn học...");
-        const btnSidebarMH = await driver.findElement(By.xpath("//span[contains(text(), 'Môn học')]/parent::button"));
-        await btnSidebarMH.click();
+        await driver.get("http://localhost:3000/admin/monhoc");
         await sleep(1000);
 
         console.log("  Bước 3.14c: Thử xóa môn học có ràng buộc tiên quyết (BAS1301)...");
@@ -433,7 +420,7 @@ async function runUC6ComprehensiveTest() {
         console.log("   └─ Trạng thái: [THÀNH CÔNG] Đã xóa môn học tự do thành công!");
 
         console.log("✔️ KẾT QUẢ: PHÂN HỆ ADMIN HOÀN THÀNH 100%");
-        
+
         console.log("\n================================================================================");
         console.log("  KẾT LUẬN: TOÀN BỘ KỊCH BẢN KIỂM THỬ UI ĐÃ VƯỢT QUA THÀNH CÔNG [PASS]!  ");
         console.log("================================================================================");

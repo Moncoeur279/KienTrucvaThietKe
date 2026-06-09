@@ -1,4 +1,21 @@
 const DangKyHocRepository = require("../repository/DangKyHocRepository");
+const ActiveDotRule = require("./registrationRules/ActiveDotRule");
+const ClassExistsRule = require("./registrationRules/ClassExistsRule");
+const AlreadyRegisteredRule = require("./registrationRules/AlreadyRegisteredRule");
+const ClassCapacityRule = require("./registrationRules/ClassCapacityRule");
+const ScheduleConflictRule = require("./registrationRules/ScheduleConflictRule");
+const PrerequisitesRule = require("./registrationRules/PrerequisitesRule");
+const MaxCreditsRule = require("./registrationRules/MaxCreditsRule");
+
+const registrationRules = [
+    new ActiveDotRule(),
+    new ClassExistsRule(),
+    new AlreadyRegisteredRule(),
+    new ClassCapacityRule(),
+    new ScheduleConflictRule(),
+    new PrerequisitesRule(),
+    new MaxCreditsRule()
+];
 
 class DangKyHocService {
     /**
@@ -164,98 +181,20 @@ class DangKyHocService {
      * Đăng ký lớp HP
      */
     async register(mssv, maLopHP) {
-        // 1. Kiểm tra đợt đăng ký đang mở
-        const activeDot = await this.getActiveDot({ vaiTro: "SinhVien", mssv });
-        if (!activeDot) {
-            throw { status: 400, message: "Hiện không có đợt đăng ký nào đang mở." };
+        const context = {};
+
+        // Chạy qua tất cả các luật validation được cấu hình theo mẫu Strategy
+        for (const rule of registrationRules) {
+            await rule.validate(mssv, maLopHP, context);
         }
 
-        // 2. Kiểm tra lớp HP tồn tại
-        const lopHP = await DangKyHocRepository.findClassByMaLopHP(maLopHP);
-        if (!lopHP) {
-            throw { status: 404, message: "Không tìm thấy lớp học phần." };
-        }
-
-        // 3. Kiểm tra lớp HP thuộc đợt đăng ký hiện tại
-        if (lopHP.hocKy !== activeDot.hocKy || lopHP.namHoc !== activeDot.namHoc) {
-            throw { status: 400, message: "Lớp học phần không thuộc đợt đăng ký hiện tại." };
-        }
-
-        // 4. Kiểm tra đã đăng ký chưa
-        const existing = await DangKyHocRepository.checkRegistration(mssv, maLopHP);
-        if (existing) {
-            throw { status: 400, message: "Bạn đã đăng ký lớp này rồi." };
-        }
-
-        // 5. Kiểm tra đã đăng ký cùng môn trong cùng kỳ chưa
-        const sameSubject = await DangKyHocRepository.checkSameSubjectInSemester(
-            mssv, lopHP.maMH, lopHP.hocKy, lopHP.namHoc
-        );
-        if (sameSubject) {
-            throw { status: 400, message: "Bạn đã đăng ký môn này trong học kỳ này rồi (lớp khác)." };
-        }
-
-        // 6. Kiểm tra sĩ số
-        if (lopHP.siSoToiDa && lopHP.siSoHienTai >= lopHP.siSoToiDa) {
-            throw { status: 400, message: "Lớp học phần đã đủ sĩ số." };
-        }
-
-        // 7. Kiểm tra tổng tín chỉ đăng ký không vượt quá giới hạn
-        const registered = await DangKyHocRepository.getRegisteredClasses(
-            mssv, activeDot.hocKy, activeDot.namHoc
-        );
-
-        // 7.5. Kiểm tra trùng thời khóa biểu
-        if (lopHP.thu && lopHP.tietBatDau && lopHP.tietKetThuc) {
-            for (const reg of registered) {
-                const regLHP = reg.LopHP;
-                if (regLHP && regLHP.thu === lopHP.thu && regLHP.tietBatDau && regLHP.tietKetThuc) {
-                    if (lopHP.tietBatDau <= regLHP.tietKetThuc && lopHP.tietKetThuc >= regLHP.tietBatDau) {
-                        throw {
-                            status: 400,
-                            message: `Trùng lịch học: Lớp này trùng lịch với lớp ${regLHP.maLopHP} (${regLHP.MonHoc?.tenMH || regLHP.maMH}) vào Thứ ${lopHP.thu}, Tiết ${regLHP.tietBatDau}-${regLHP.tietKetThuc}.`
-                        };
-                    }
-                }
-            }
-        }
-
-        const currentCredits = registered.reduce((sum, r) => {
-            const plain = r.toJSON();
-            return sum + (plain.LopHP?.MonHoc?.soTinChi || 0);
-        }, 0);
-        const newCredits = lopHP.MonHoc?.soTinChi || 0;
-
-        if (activeDot.soTinChiToiDa && (currentCredits + newCredits) > activeDot.soTinChiToiDa) {
-            throw {
-                status: 400,
-                message: `Vượt quá số tín chỉ tối đa (${activeDot.soTinChiToiDa}). Bạn đang có ${currentCredits} TC, môn này ${newCredits} TC.`,
-            };
-        }
-
-        // 8. Kiểm tra môn tiên quyết
-        const prerequisites = await DangKyHocRepository.getPrerequisites(lopHP.maMH);
-        if (prerequisites.length > 0) {
-            const passedSubjects = await DangKyHocRepository.getPassedSubjects(mssv);
-            const passedMaMH = passedSubjects.map(d => d.LopHP?.maMH).filter(Boolean);
-
-            for (const prereq of prerequisites) {
-                if (!passedMaMH.includes(prereq.maMHTienQuyet)) {
-                    throw {
-                        status: 400,
-                        message: `Chưa đạt môn tiên quyết: ${prereq.maMHTienQuyet}. Vui lòng hoàn thành trước khi đăng ký.`,
-                    };
-                }
-            }
-        }
-
-        // 9. Thực hiện đăng ký
+        // Thực hiện đăng ký
         await DangKyHocRepository.register(mssv, maLopHP);
 
-        // 10. Tăng sĩ số
+        // Tăng sĩ số
         await DangKyHocRepository.incrementClassSize(maLopHP);
 
-        // 11. Tạo bản ghi điểm mặc định
+        // Tạo bản ghi điểm mặc định
         await DangKyHocRepository.createDefaultDiem(mssv, maLopHP);
 
         return { message: `Đăng ký lớp ${maLopHP} thành công.` };

@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
+import usePagePersist from "../hooks/usePagePersist";
 import {
     FiPlus, FiEdit2, FiLock, FiUnlock, FiKey,
     FiSearch, FiFilter, FiX, FiUser, FiUsers, FiAlertCircle
@@ -36,6 +37,10 @@ export default function AdminPage() {
     const [formKhoa, setFormKhoa] = useState("");
     const [formLoading, setFormLoading] = useState(false);
 
+    const itemsPerPage = 10;
+    const { currentPage, setCurrentPage } = usePagePersist("adminAccounts", !loading);
+    const firstFilterRun = useRef(true);
+
     const fetchAccounts = useCallback(async () => {
         try {
             setLoading(true);
@@ -54,6 +59,11 @@ export default function AdminPage() {
     useEffect(() => {
         fetchAccounts();
     }, [fetchAccounts]);
+
+    useEffect(() => {
+        if (firstFilterRun.current) { firstFilterRun.current = false; return; }
+        setCurrentPage(1);
+    }, [searchTerm, filterRole, filterClass, filterFaculty]);
 
     const classOptions = [...new Set(accounts
         .map(a => a.sinhVien?.lop)
@@ -88,6 +98,11 @@ export default function AdminPage() {
         giangVien: accounts.filter(a => a.vaiTro === "GiangVien").length,
         sinhVien: accounts.filter(a => a.vaiTro === "SinhVien").length,
     };
+
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filteredAccounts.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filteredAccounts.length / itemsPerPage);
 
     const openCreateModal = () => {
         setModalMode("create");
@@ -388,6 +403,7 @@ export default function AdminPage() {
                 {loading ? (
                     <p className="loading-text">Đang tải dữ liệu...</p>
                 ) : (
+                    <>
                     <table className="admin-table">
                         <thead>
                             <tr>
@@ -402,8 +418,8 @@ export default function AdminPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredAccounts.length > 0 ? (
-                                filteredAccounts.map((acc) => (
+                            {currentItems.length > 0 ? (
+                                currentItems.map((acc) => (
                                     <tr key={acc.id} className={acc.trangThai === "BiKhoa" ? "row-locked" : ""}>
                                         <td className="col-id">{acc.id}</td>
                                         <td className="col-username td-username">{acc.tenTaiKhoan}</td>
@@ -458,6 +474,43 @@ export default function AdminPage() {
                             )}
                         </tbody>
                     </table>
+
+                    {filteredAccounts.length > 0 && totalPages > 1 && (
+                        <div className="admin-pagination">
+                            <span className="pagination-info">
+                                Hiển thị {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, filteredAccounts.length)} trong tổng số {filteredAccounts.length} tài khoản
+                            </span>
+                            <div className="pagination-buttons">
+                                <button
+                                    type="button"
+                                    className="pagination-btn"
+                                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                    disabled={currentPage === 1}
+                                >
+                                    Trước
+                                </button>
+                                {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
+                                    <button
+                                        key={pageNum}
+                                        type="button"
+                                        className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                                        onClick={() => setCurrentPage(pageNum)}
+                                    >
+                                        {pageNum}
+                                    </button>
+                                ))}
+                                <button
+                                    type="button"
+                                    className="pagination-btn"
+                                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                    disabled={currentPage === totalPages}
+                                >
+                                    Sau
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    </>
                 )}
             </div>
 

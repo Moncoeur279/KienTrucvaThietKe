@@ -28,39 +28,14 @@ class AuthService {
             throw { status: 401, message: "Mật khẩu không đúng." };
         }
 
-        // 4. Lấy thông tin chi tiết theo vai trò
-        let userData = {
-            id: account.id,
-            tenTaiKhoan: account.tenTaiKhoan,
-            vaiTro: account.vaiTro,
-        };
+        // 4. Lấy thông tin chi tiết theo vai trò bằng Factory Method Pattern
+        const UserCreatorFactory = require("./userCreators/UserCreatorFactory");
+        const creator = UserCreatorFactory.getCreator(account.vaiTro);
+        const profile = creator.createUserProfile(account);
+        await profile.loadDetails();
 
-        let tokenPayload = {
-            id: account.id,
-            vaiTro: account.vaiTro,
-        };
-
-        if (account.vaiTro === "SinhVien") {
-            const sinhVien = await UserRepository.findStudentByAccountID(account.id);
-            if (sinhVien) {
-                userData.mssv = sinhVien.mssv;
-                userData.hoTen = sinhVien.hoTen;
-                userData.lop = sinhVien.lop;
-                userData.khoaHoc = sinhVien.khoaHoc;
-                userData.maNganh = sinhVien.maNganh;
-                tokenPayload.mssv = sinhVien.mssv;
-            }
-        } else if (account.vaiTro === "GiangVien") {
-            const giangVien = await UserRepository.findTeacherByAccountID(account.id);
-            if (giangVien) {
-                userData.maGV = giangVien.maGV;
-                userData.hoTen = giangVien.hoTen;
-                userData.khoa = giangVien.khoa;
-                tokenPayload.maGV = giangVien.maGV;
-            }
-        } else if (account.vaiTro === "Admin") {
-            userData.hoTen = "Quản trị viên";
-        }
+        const userData = profile.getUserData();
+        const tokenPayload = profile.getTokenPayload();
 
         // 5. Tạo JWT token
         const token = jwt.sign(tokenPayload, process.env.JWT_SECRET, {
@@ -80,33 +55,13 @@ class AuthService {
      * Lấy thông tin user từ token payload (cho route GET /me)
      */
     async getMe(userPayload) {
-        // Dùng trực tiếp payload từ token
-        let userData = {
-            id: userPayload.id,
-            vaiTro: userPayload.vaiTro,
-        };
+        // Sử dụng Factory Method Pattern để sinh ra đối tượng profile và nạp dữ liệu chi tiết
+        const UserCreatorFactory = require("./userCreators/UserCreatorFactory");
+        const creator = UserCreatorFactory.getCreator(userPayload.vaiTro);
+        const profile = creator.createUserProfile(userPayload);
+        await profile.loadDetails();
 
-        if (userPayload.vaiTro === "SinhVien" && userPayload.mssv) {
-            const sinhVien = await UserRepository.findStudentByAccountID(userPayload.id);
-            if (sinhVien) {
-                userData.mssv = sinhVien.mssv;
-                userData.hoTen = sinhVien.hoTen;
-                userData.lop = sinhVien.lop;
-                userData.khoaHoc = sinhVien.khoaHoc;
-                userData.maNganh = sinhVien.maNganh;
-            }
-        } else if (userPayload.vaiTro === "GiangVien" && userPayload.maGV) {
-            const giangVien = await UserRepository.findTeacherByAccountID(userPayload.id);
-            if (giangVien) {
-                userData.maGV = giangVien.maGV;
-                userData.hoTen = giangVien.hoTen;
-                userData.khoa = giangVien.khoa;
-            }
-        } else if (userPayload.vaiTro === "Admin") {
-            userData.hoTen = "Quản trị viên";
-        }
-
-        return userData;
+        return profile.getUserData();
     }
 
     /**

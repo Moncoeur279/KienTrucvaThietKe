@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
+import usePagePersist from "../hooks/usePagePersist";
 import { FiPlus, FiEdit2, FiTrash2, FiX, FiCalendar, FiFilter } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
@@ -49,17 +50,27 @@ export default function DotDangKyPage() {
     const [formNgayKT, setFormNgayKT] = useState("");
     const [formSoTC, setFormSoTC] = useState("25");
 
+    const itemsPerPage = 10;
+    const { currentPage, setCurrentPage } = usePagePersist("adminDotDangKy", !loading);
+    const firstFilterRun = useRef(true);
+
     const fetchDots = useCallback(async () => {
         try {
             setLoading(true);
             const res = await apiClient.get("/api/dangkyhoc/dot");
             const data = await res.json();
-            setDots(data.dots || []);
+            const sorted = (data.dots || []).sort((a, b) => b.id - a.id);
+            setDots(sorted);
         } catch (err) { console.error(err); }
         finally { setLoading(false); }
     }, []);
 
     useEffect(() => { fetchDots(); }, [fetchDots]);
+
+    useEffect(() => {
+        if (firstFilterRun.current) { firstFilterRun.current = false; return; }
+        setCurrentPage(1);
+    }, [filterNamHoc, filterKhoaHoc]);
 
     const resetForm = () => {
         setFormHocKy(""); setFormNamHoc(""); setFormKhoaHoc(""); setFormNgayBD("");
@@ -154,6 +165,11 @@ export default function DotDangKyPage() {
         return true;
     });
 
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filteredDots.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filteredDots.length / itemsPerPage);
+
     return (
         <div className="admin-page">
             <Header title="Quản lý đợt đăng ký" subtitle="Trang quản trị hệ thống" />
@@ -199,56 +215,94 @@ export default function DotDangKyPage() {
                 </button>
             </div>
 
-            <div className="admin-table-wrapper">
-                {loading ? <p className="loading-text">Đang tải...</p> : (
-                    <table className="admin-table">
-                        <thead>
-                            <tr>
-                                <th className="col-id">Học kỳ</th>
-                                <th className="col-code">Năm học</th>
-                                <th className="col-code">Khóa học</th>
-                                <th className="col-fullname">Ngày bắt đầu</th>
-                                <th className="col-fullname">Ngày kết thúc</th>
-                                <th className="col-id">TC tối đa</th>
-                                <th className="col-status">Trạng thái</th>
-                                <th className="col-actions">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredDots.length > 0 ? filteredDots.map(dot => (
-                                <tr key={dot.id}>
-                                    <td className="col-id">HK{dot.hocKy}</td>
-                                    <td className="col-code">{dot.namHoc}</td>
-                                    <td className="col-code">{dot.khoaHoc || "-"}</td>
-                                    <td className="col-fullname">{formatDate(dot.ngayBatDau)}</td>
-                                    <td className="col-fullname">{formatDate(dot.ngayKetThuc)}</td>
-                                    <td className="col-id">{dot.soTinChiToiDa || "-"}</td>
-                                    <td className="col-status">
-                                        {(() => {
-                                            const status = getStatus(dot);
-                                            return (
-                                                <span className={`status-badge ${status.className}`}>
-                                                    {status.label}
-                                                </span>
-                                            );
-                                        })()}
-                                    </td>
-                                    <td className="col-actions">
-                                        <div className="td-actions-wrapper">
-                                            <button className="action-btn btn-action-edit" onClick={() => openEdit(dot)} title="Sửa">
-                                                <FiEdit2 />
-                                            </button>
-                                            <button className="action-btn btn-action-lock" onClick={() => handleDelete(dot)} title="Xóa">
-                                                <FiTrash2 />
-                                            </button>
-                                        </div>
-                                    </td>
+            <div className="admin-table-wrapper" style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 0.15s' }}>
+                {loading && dots.length === 0 ? <p className="loading-text">Đang tải...</p> : (
+                    <>
+                        <table className="admin-table">
+                            <thead>
+                                <tr>
+                                    <th className="col-id">Học kỳ</th>
+                                    <th className="col-code">Năm học</th>
+                                    <th className="col-code">Khóa học</th>
+                                    <th className="col-fullname">Ngày bắt đầu</th>
+                                    <th className="col-fullname">Ngày kết thúc</th>
+                                    <th className="col-id">TC tối đa</th>
+                                    <th className="col-status">Trạng thái</th>
+                                    <th className="col-actions">Thao tác</th>
                                 </tr>
-                            )) : (
-                                <tr><td colSpan="8" className="no-data">Không tìm thấy đợt đăng ký phù hợp.</td></tr>
-                            )}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {currentItems.length > 0 ? currentItems.map(dot => (
+                                    <tr key={dot.id}>
+                                        <td className="col-id">HK{dot.hocKy}</td>
+                                        <td className="col-code">{dot.namHoc}</td>
+                                        <td className="col-code">{dot.khoaHoc || "-"}</td>
+                                        <td className="col-fullname">{formatDate(dot.ngayBatDau)}</td>
+                                        <td className="col-fullname">{formatDate(dot.ngayKetThuc)}</td>
+                                        <td className="col-id">{dot.soTinChiToiDa || "-"}</td>
+                                        <td className="col-status">
+                                            {(() => {
+                                                const status = getStatus(dot);
+                                                return (
+                                                    <span className={`status-badge ${status.className}`}>
+                                                        {status.label}
+                                                    </span>
+                                                );
+                                            })()}
+                                        </td>
+                                        <td className="col-actions">
+                                            <div className="td-actions-wrapper">
+                                                <button className="action-btn btn-action-edit" onClick={() => openEdit(dot)} title="Sửa">
+                                                    <FiEdit2 />
+                                                </button>
+                                                <button className="action-btn btn-action-lock" onClick={() => handleDelete(dot)} title="Xóa">
+                                                    <FiTrash2 />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )) : (
+                                    <tr><td colSpan="8" className="no-data">Không tìm thấy đợt đăng ký phù hợp.</td></tr>
+                                )}
+                            </tbody>
+                        </table>
+
+                        {filteredDots.length > 0 && totalPages > 1 && (
+                            <div className="admin-pagination">
+                                <span className="pagination-info">
+                                    Hiển thị {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, filteredDots.length)} trong tổng số {filteredDots.length} đợt
+                                </span>
+                                <div className="pagination-buttons">
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
+                                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                        disabled={currentPage === 1}
+                                    >
+                                        Trước
+                                    </button>
+                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
+                                        <button
+                                            key={pageNum}
+                                            type="button"
+                                            className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                                            onClick={() => setCurrentPage(pageNum)}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    ))}
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
+                                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                        disabled={currentPage === totalPages}
+                                    >
+                                        Sau
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
 

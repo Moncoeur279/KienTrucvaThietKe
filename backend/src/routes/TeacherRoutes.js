@@ -16,8 +16,4 @@ router.get("/subject/:maMH/tyle", (req, res) => TeacherController.getTyle(req, r
 router.put("/score/:id", (req, res) => TeacherController.updateScore(req, res));
 router.put("/publish/:maLopHP", (req, res) => TeacherController.publish(req, res));
 
-
-router.get("/:maGV/subjects", (req, res) => TeacherController.getSubjects(req, res));
-router.get("/:maGV/subject/:maMH/classes", (req, res) => TeacherController.getClassesBySubject(req, res));
-
 module.exports = router;

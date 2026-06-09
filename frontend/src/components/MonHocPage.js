@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
+import usePagePersist from "../hooks/usePagePersist";
 import { FiPlus, FiEdit2, FiX, FiSearch, FiLink, FiTrash2 } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
@@ -23,6 +24,10 @@ export default function MonHocPage() {
     const [tqTarget, setTqTarget] = useState(null);
     const [tqMaMH, setTqMaMH] = useState("");
 
+    const itemsPerPage = 10;
+    const { currentPage, setCurrentPage } = usePagePersist("adminMonHoc", !loading);
+    const firstFilterRun = useRef(true);
+
     const fetchData = useCallback(async () => {
         try {
             setLoading(true);
@@ -35,10 +40,20 @@ export default function MonHocPage() {
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
+    useEffect(() => {
+        if (firstFilterRun.current) { firstFilterRun.current = false; return; }
+        setCurrentPage(1);
+    }, [searchTerm]);
+
     const filtered = monHocs.filter(m =>
         m.maMH.toLowerCase().includes(searchTerm.toLowerCase()) ||
         m.tenMH.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filtered.length / itemsPerPage);
 
     const resetForm = () => { setFMaMH(""); setFTenMH(""); setFSoTC(""); setFCC(""); setFGK(""); setFCK(""); setEditingMH(null); };
 
@@ -114,52 +129,90 @@ export default function MonHocPage() {
                 <button className="btn-create" onClick={openCreate}><FiPlus /> Tạo môn học</button>
             </div>
 
-            <div className="admin-table-wrapper">
-                {loading ? <p className="loading-text">Đang tải...</p> : (
-                    <table className="admin-table">
-                        <thead>
-                            <tr>
-                                <th className="col-code">Mã MH</th>
-                                <th>Tên môn học</th>
-                                <th className="col-id">TC</th>
-                                <th className="col-pct">CC</th>
-                                <th className="col-pct">GK</th>
-                                <th className="col-pct">CK</th>
-                                <th className="col-prereq">Môn tiên quyết</th>
-                                <th className="col-actions">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filtered.length > 0 ? filtered.map(m => (
-                                <tr key={m.maMH}>
-                                    <td className="col-code td-username">{m.maMH}</td>
-                                    <td>{m.tenMH}</td>
-                                    <td className="col-id">{m.soTinChi}</td>
-                                    <td className="col-pct">{pctLabel(m.tyLeCC)}</td>
-                                    <td className="col-pct">{pctLabel(m.tyLeGK)}</td>
-                                    <td className="col-pct">{pctLabel(m.tyLeCK)}</td>
-                                    <td className="col-prereq">
-                                        {(m.monTienQuyet || []).map(tq => (
-                                            <span key={tq.maMH} className="role-badge badge-student" style={{ marginRight: 4, cursor: "pointer" }}
-                                                  onClick={() => handleRemoveTQ(m.maMH, tq.maMH)} title="Click để xóa">
-                                                {tq.maMH} ✕
-                                            </span>
-                                        ))}
-                                        {(m.monTienQuyet || []).length === 0 && <span style={{ color: "#999" }}>—</span>}
-                                    </td>
-                                    <td className="col-actions">
-                                        <div className="td-actions-wrapper">
-                                            <button className="action-btn btn-action-edit" onClick={() => openEdit(m)} title="Sửa"><FiEdit2 /></button>
-                                            <button className="action-btn btn-action-reset" onClick={() => openTQModal(m)} title="Gán tiên quyết"><FiLink /></button>
-                                            <button className="action-btn btn-action-delete" onClick={() => handleDeleteMH(m.maMH)} title="Xóa"><FiTrash2 /></button>
-                                        </div>
-                                    </td>
+            <div className="admin-table-wrapper" style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 0.15s' }}>
+                {loading && monHocs.length === 0 ? <p className="loading-text">Đang tải...</p> : (
+                    <>
+                        <table className="admin-table">
+                            <thead>
+                                <tr>
+                                    <th className="col-code">Mã MH</th>
+                                    <th>Tên môn học</th>
+                                    <th className="col-id">TC</th>
+                                    <th className="col-pct">CC</th>
+                                    <th className="col-pct">GK</th>
+                                    <th className="col-pct">CK</th>
+                                    <th className="col-prereq">Môn tiên quyết</th>
+                                    <th className="col-actions">Thao tác</th>
                                 </tr>
-                            )) : (
-                                <tr><td colSpan="8" className="no-data">Không tìm thấy môn học.</td></tr>
-                            )}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {currentItems.length > 0 ? currentItems.map(m => (
+                                    <tr key={m.maMH}>
+                                        <td className="col-code td-username">{m.maMH}</td>
+                                        <td>{m.tenMH}</td>
+                                        <td className="col-id">{m.soTinChi}</td>
+                                        <td className="col-pct">{pctLabel(m.tyLeCC)}</td>
+                                        <td className="col-pct">{pctLabel(m.tyLeGK)}</td>
+                                        <td className="col-pct">{pctLabel(m.tyLeCK)}</td>
+                                        <td className="col-prereq">
+                                            {(m.monTienQuyet || []).map(tq => (
+                                                <span key={tq.maMH} className="role-badge badge-student" style={{ marginRight: 4, cursor: "pointer" }}
+                                                      onClick={() => handleRemoveTQ(m.maMH, tq.maMH)} title="Click để xóa">
+                                                    {tq.maMH} ✕
+                                                </span>
+                                            ))}
+                                            {(m.monTienQuyet || []).length === 0 && <span style={{ color: "#999" }}>—</span>}
+                                        </td>
+                                        <td className="col-actions">
+                                            <div className="td-actions-wrapper">
+                                                <button className="action-btn btn-action-edit" onClick={() => openEdit(m)} title="Sửa"><FiEdit2 /></button>
+                                                <button className="action-btn btn-action-reset" onClick={() => openTQModal(m)} title="Gán tiên quyết"><FiLink /></button>
+                                                <button className="action-btn btn-action-delete" onClick={() => handleDeleteMH(m.maMH)} title="Xóa"><FiTrash2 /></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )) : (
+                                    <tr><td colSpan="8" className="no-data">Không tìm thấy môn học.</td></tr>
+                                )}
+                            </tbody>
+                        </table>
+
+                        {filtered.length > 0 && totalPages > 1 && (
+                            <div className="admin-pagination">
+                                <span className="pagination-info">
+                                    Hiển thị {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, filtered.length)} trong tổng số {filtered.length} môn
+                                </span>
+                                <div className="pagination-buttons">
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
+                                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                        disabled={currentPage === 1}
+                                    >
+                                        Trước
+                                    </button>
+                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
+                                        <button
+                                            key={pageNum}
+                                            type="button"
+                                            className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                                            onClick={() => setCurrentPage(pageNum)}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    ))}
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
+                                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                        disabled={currentPage === totalPages}
+                                    >
+                                        Sau
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
 

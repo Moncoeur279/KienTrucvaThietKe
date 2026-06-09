@@ -1,28 +1,6 @@
 const TeacherService = require("../services/TeacherService");
 
 class TeacherController {
-    async getSubjects(req, res) {
-        try {
-            const { maGV } = req.params;
-            const data = await TeacherService.getSubjects(maGV);
-            console.log(JSON.stringify(data, null, 2));
-            res.json(data);
-        } catch (err) {
-            res.status(500).json({ message: err.message });
-        }
-    }
-
-    async getClassesBySubject(req, res) {
-        try {
-            const { maGV, maMH } = req.params;
-            const data = await TeacherService.getClassesBySubject(maGV, maMH);
-            console.log(JSON.stringify(data, null, 2));
-            res.json(data);
-        } catch (err) {
-            res.status(500).json({ message: err.message });
-        }
-    }
-
     async getStudents(req, res) {
         try {
             const { maLopHP } = req.params;

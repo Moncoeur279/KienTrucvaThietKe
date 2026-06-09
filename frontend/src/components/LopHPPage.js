@@ -261,8 +261,8 @@ export default function LopHPPage() {
                     </button>
                 </div>
 
-                <div className="admin-table-wrapper">
-                    {rosterLoading ? <p className="loading-text">Đang tải danh sách sinh viên...</p> : (
+                <div className="admin-table-wrapper" style={{ opacity: rosterLoading ? 0.6 : 1, transition: 'opacity 0.15s' }}>
+                    {rosterLoading && rosterStudents.length === 0 ? <p className="loading-text">Đang tải danh sách sinh viên...</p> : (
                         <table className="admin-table">
                             <thead>
                                 <tr>
@@ -334,8 +334,8 @@ export default function LopHPPage() {
                 <button className="btn-create" onClick={openCreate}><FiPlus /> Tạo lớp HP</button>
             </div>
 
-            <div className="admin-table-wrapper">
-                {loading ? <p className="loading-text">Đang tải...</p> : (
+            <div className="admin-table-wrapper" style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 0.15s' }}>
+                {loading && lopHPs.length === 0 ? <p className="loading-text">Đang tải...</p> : (
                     <table className="admin-table">
                         <thead>
                             <tr>

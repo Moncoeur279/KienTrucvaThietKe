@@ -1,5 +1,12 @@
 const LopHPRepository = require("../repository/LopHPRepository");
 const MonHocRepository = require("../repository/MonHocRepository");
+const RoomConflictRule = require("./schedulingRules/RoomConflictRule");
+const TeacherConflictRule = require("./schedulingRules/TeacherConflictRule");
+
+const schedulingRules = [
+    new RoomConflictRule(),
+    new TeacherConflictRule()
+];
 
 class LopHPService {
     async getAll(filters) {
@@ -34,28 +41,8 @@ class LopHPService {
         const mon = await MonHocRepository.findByMaMH(maMH);
         if (!mon) throw { status: 404, message: "Môn học không tồn tại." };
 
-        if (phongHoc && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
-            const conflictRoom = await LopHPRepository.findConflictRoom({
-                hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc
-            });
-            if (conflictRoom) {
-                throw {
-                    status: 400,
-                    message: `Trùng lịch phòng học: Phòng ${phongHoc} đã được xếp cho lớp ${conflictRoom.maLopHP} (${conflictRoom.maMH}) vào Thứ ${thu}, Tiết ${conflictRoom.tietBatDau}-${conflictRoom.tietKetThuc} cùng học kỳ.`
-                };
-            }
-        }
-
-        if (maGV && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
-            const conflictTeacher = await LopHPRepository.findConflictTeacher({
-                hocKy, namHoc, maGV, thu, tietBatDau, tietKetThuc
-            });
-            if (conflictTeacher) {
-                throw {
-                    status: 400,
-                    message: `Trùng lịch giảng viên: Giảng viên đã được xếp cho lớp ${conflictTeacher.maLopHP} (${conflictTeacher.maMH}) vào Thứ ${thu}, Tiết ${conflictTeacher.tietBatDau}-${conflictTeacher.tietKetThuc} cùng học kỳ.`
-                };
-            }
+        for (const rule of schedulingRules) {
+            await rule.validate({ hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, maGV });
         }
 
         return await LopHPRepository.create({
@@ -96,30 +83,9 @@ class LopHPService {
         }
 
         const merged = { ...existing.toJSON(), ...updateData };
-        const { hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, maGV } = merged;
 
-        if (phongHoc && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
-            const conflictRoom = await LopHPRepository.findConflictRoom({
-                hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, excludeMaLopHP: maLopHP
-            });
-            if (conflictRoom) {
-                throw {
-                    status: 400,
-                    message: `Trùng lịch phòng học: Phòng ${phongHoc} đã được xếp cho lớp ${conflictRoom.maLopHP} (${conflictRoom.maMH}) vào Thứ ${thu}, Tiết ${conflictRoom.tietBatDau}-${conflictRoom.tietKetThuc} cùng học kỳ.`
-                };
-            }
-        }
-
-        if (maGV && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
-            const conflictTeacher = await LopHPRepository.findConflictTeacher({
-                hocKy, namHoc, maGV, thu, tietBatDau, tietKetThuc, excludeMaLopHP: maLopHP
-            });
-            if (conflictTeacher) {
-                throw {
-                    status: 400,
-                    message: `Trùng lịch giảng viên: Giảng viên đã được xếp cho lớp ${conflictTeacher.maLopHP} (${conflictTeacher.maMH}) vào Thứ ${thu}, Tiết ${conflictTeacher.tietBatDau}-${conflictTeacher.tietKetThuc} cùng học kỳ.`
-                };
-            }
+        for (const rule of schedulingRules) {
+            await rule.validate(merged, maLopHP);
         }
 
         await LopHPRepository.update(maLopHP, updateData);

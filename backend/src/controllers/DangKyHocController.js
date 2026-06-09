@@ -81,6 +81,9 @@ class DangKyHocController {
     async getRegisteredClasses(req, res) {
         try {
             const { mssv } = req.params;
+            if (req.user && req.user.vaiTro === "SinhVien" && req.user.mssv !== mssv) {
+                return res.status(403).json({ message: "Bạn không có quyền xem thông tin của sinh viên khác." });
+            }
             const { hocKy, namHoc } = req.query;
             if (!hocKy || !namHoc) return res.status(400).json({ message: "Thiếu hocKy/namHoc." });
             const registered = await DangKyHocService.getRegisteredClasses(mssv, parseInt(hocKy), namHoc);
@@ -93,6 +96,9 @@ class DangKyHocController {
     async register(req, res) {
         try {
             const { mssv, maLopHP } = req.body;
+            if (req.user && req.user.vaiTro === "SinhVien" && req.user.mssv !== mssv) {
+                return res.status(403).json({ message: "Bạn không có quyền đăng ký học cho sinh viên khác." });
+            }
             if (!mssv || !maLopHP) return res.status(400).json({ message: "Thiếu thông tin." });
             const result = await DangKyHocService.register(mssv, maLopHP);
             return res.json(result);
@@ -104,6 +110,9 @@ class DangKyHocController {
     async unregister(req, res) {
         try {
             const { mssv, maLopHP } = req.body;
+            if (req.user && req.user.vaiTro === "SinhVien" && req.user.mssv !== mssv) {
+                return res.status(403).json({ message: "Bạn không có quyền hủy đăng ký học cho sinh viên khác." });
+            }
             if (!mssv || !maLopHP) return res.status(400).json({ message: "Thiếu thông tin." });
             const result = await DangKyHocService.unregister(mssv, maLopHP);
             return res.json(result);

@@ -13,7 +13,18 @@ const sequelize = new Sequelize(
         dialectOptions: {
             options: {
                 useUTC: false,
+                encrypt: false,
+                trustServerCertificate: true,
+                connectTimeout: 30000,
+                requestTimeout: 30000,
+                keepAlive: true
             }
+        },
+        pool: {
+            max: 6,
+            min: 1,
+            acquire: 45000,
+            idle: 10000
         }
     }
 );

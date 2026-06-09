@@ -1,44 +1,40 @@
 const TeacherRepository = require("../repository/TeacherRepository");
 const db = require("../models");
+const GradingStrategyFactory = require("./gradingStrategies/GradingStrategyFactory");
 
 class TeacherService {
-    async getSubjects(maGV) {
-        return await TeacherRepository.getSubjectsByTeacher(maGV);
-    }
-
-    async getClassesBySubject(maGV, maMH) {
-        return await TeacherRepository.getClassesBySubject(maGV, maMH);
-    }
-
     async getStudents(maLopHP) {
         return await TeacherRepository.getStudentsByClass(maLopHP);
     }
 
     async updateScore(id, diemCC, diemGK, diemCK) {
-        const diemRecord = await db.Diem.findByPk(id, { include: [db.LopHP] });
-        if (!diemRecord || !diemRecord.LopHP) throw new Error("Không tìm thấy lớp học phần");
+        const diemRecord = await db.Diem.findByPk(id, {
+            include: [{
+                model: db.LopHP,
+                include: [db.MonHoc]
+            }]
+        });
+        if (!diemRecord || !diemRecord.LopHP || !diemRecord.LopHP.MonHoc) {
+            throw new Error("Không tìm thấy lớp học phần hoặc môn học");
+        }
 
-        const maMH = diemRecord.LopHP.maMH;
+        const monHoc = diemRecord.LopHP.MonHoc;
+        const maMH = monHoc.maMH;
+        const maNganh = monHoc.maNganh;
+        const { tyLeCC, tyLeGK, tyLeCK } = monHoc;
 
-        const tyLe = await TeacherRepository.getTyLeByMaMH(maMH);
-        if (!tyLe) throw new Error("Không tìm thấy tỷ lệ điểm cho môn học");
+        const strategy = GradingStrategyFactory.getStrategy(maMH, maNganh);
+        const diemTB = strategy.calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
+        const xepLoai = strategy.getLetterGrade(diemTB, { diemCC, diemGK, diemCK });
 
-        const { tyLeCC, tyLeGK, tyLeCK } = tyLe;
-
-        const diemTB = this.calcFinal(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
-        const xepLoai = this.getLetterGrade(diemTB);
         console.log("Dữ liệu gửi cập nhật:", { id, diemCC, diemGK, diemCK, diemTB, xepLoai, time: new Date() });
 
         return await TeacherRepository.updateScoreById(id, diemCC, diemGK, diemCK, diemTB, xepLoai);
     }
 
     calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK) {
-        if (diemCC == null || diemGK == null || diemCK == null) return null;
-        return (
-            diemCC * tyLeCC +
-            diemGK * tyLeGK +
-            diemCK * tyLeCK
-        );
+        const strategy = GradingStrategyFactory.getStrategy();
+        return strategy.calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
     }
 
     classifyStudent(avg) {
@@ -59,25 +55,18 @@ class TeacherService {
     }
 
     getLetterGrade(score) {
-        if (score == null) return null;
-        if (score >= 8.5) return "A";
-        if (score >= 7.0) return "B+";
-        if (score >= 5.5) return "B";
-        if (score >= 4.0) return "C+";
-        if (score >= 3.0) return "C";
-        if (score >= 2.0) return "D+";
-        if (score >= 1.0) return "D";
-        return "F";
+        const strategy = GradingStrategyFactory.getStrategy();
+        return strategy.getLetterGrade(score);
     }
 
     getGPA4(letter) {
-        const map = { A: 4.0, "B+": 3.5, B: 3.0, "C+": 2.5, C: 2.0, "D+": 1.5, D: 1.0, F: 0 };
-        return map[letter] ?? null;
+        const strategy = GradingStrategyFactory.getStrategy();
+        return strategy.getGPA4(letter);
     }
 
     calcFinal(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK) {
-        if (diemCC == null || diemGK == null || diemCK == null) return null;
-        return Math.round((diemCC * tyLeCC + diemGK * tyLeGK + diemCK * tyLeCK) * 100) / 100;
+        const strategy = GradingStrategyFactory.getStrategy();
+        return strategy.calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
     }
 
     async getMyClasses(maGV) {
@@ -105,16 +94,20 @@ class TeacherService {
         const tyLeCC = classInfo.MonHoc?.tyLeCC || 0;
         const tyLeGK = classInfo.MonHoc?.tyLeGK || 0;
         const tyLeCK = classInfo.MonHoc?.tyLeCK || 0;
+        const maMH = classInfo.MonHoc?.maMH;
+        const maNganh = classInfo.MonHoc?.maNganh;
+
+        const strategy = GradingStrategyFactory.getStrategy(maMH, maNganh);
 
         const scores = await TeacherRepository.getStudentsInClass(maLopHP);
         const students = scores.map(s => {
             const p = s.toJSON();
-            const diemTB = this.calcFinal(p.diemCC, p.diemGK, p.diemCK, tyLeCC, tyLeGK, tyLeCK);
-            const xepLoai = this.getLetterGrade(diemTB);
+            const diemTB = strategy.calculateAverage(p.diemCC, p.diemGK, p.diemCK, tyLeCC, tyLeGK, tyLeCK);
+            const xepLoai = strategy.getLetterGrade(diemTB, { diemCC: p.diemCC, diemGK: p.diemGK, diemCK: p.diemCK });
             return {
                 mssv: p.mssv, hoTen: p.SinhVien?.hoTen, lop: p.SinhVien?.lop,
                 diemCC: p.diemCC, diemGK: p.diemGK, diemCK: p.diemCK,
-                diemTB, xepLoai, diem4: this.getGPA4(xepLoai),
+                diemTB, xepLoai, diem4: strategy.getGPA4(xepLoai),
                 trangThai: p.TrangThai,
             };
         });
@@ -138,6 +131,10 @@ class TeacherService {
         const tyLeCC = classInfo.MonHoc?.tyLeCC || 0;
         const tyLeGK = classInfo.MonHoc?.tyLeGK || 0;
         const tyLeCK = classInfo.MonHoc?.tyLeCK || 0;
+        const maMH = classInfo.MonHoc?.maMH;
+        const maNganh = classInfo.MonHoc?.maNganh;
+
+        const strategy = GradingStrategyFactory.getStrategy(maMH, maNganh);
 
         let updated = 0;
         for (const item of scoresArray) {
@@ -153,8 +150,8 @@ class TeacherService {
                 throw { status: 400, message: "Điểm cuối kỳ phải nằm trong khoảng từ 0 đến 10." };
             }
 
-            const diemTB = this.calcFinal(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
-            const xepLoai = this.getLetterGrade(diemTB);
+            const diemTB = strategy.calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
+            const xepLoai = strategy.getLetterGrade(diemTB, { diemCC, diemGK, diemCK });
 
             const data = { NgayCapNhat: db.sequelize.literal('CURRENT_TIMESTAMP') };
             if (diemCC != null) data.diemCC = diemCC;
