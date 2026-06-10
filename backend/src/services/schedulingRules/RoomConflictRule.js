@@ -2,13 +2,13 @@ const SchedulingRule = require("./SchedulingRule");
 const LopHPRepository = require("../../repository/LopHPRepository");
 
 class RoomConflictRule extends SchedulingRule {
-    async validate(data, excludeMaLopHP) {
+    async validate(data, excludeMaLopHP, transaction = null) {
         const { hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc } = data;
 
         if (phongHoc && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
             const conflictRoom = await LopHPRepository.findConflictRoom({
                 hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, excludeMaLopHP
-            });
+            }, transaction);
             if (conflictRoom) {
                 throw {
                     status: 400,

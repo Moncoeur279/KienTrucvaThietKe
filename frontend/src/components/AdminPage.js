@@ -35,6 +35,7 @@ export default function AdminPage() {
     const [formLop, setFormLop] = useState("");
     const [formKhoaHoc, setFormKhoaHoc] = useState("");
     const [formKhoa, setFormKhoa] = useState("");
+    const [formMaNganh, setFormMaNganh] = useState("");
     const [formLoading, setFormLoading] = useState(false);
 
     const itemsPerPage = 10;
@@ -139,6 +140,7 @@ export default function AdminPage() {
         setFormLop("");
         setFormKhoaHoc("");
         setFormKhoa("");
+        setFormMaNganh("");
     };
 
     const closeModal = () => {
@@ -165,6 +167,7 @@ export default function AdminPage() {
                         hoTen: formHoTen,
                         lop: formLop,
                         khoaHoc: formKhoaHoc,
+                        maNganh: formMaNganh,
                     };
                 } else if (formVaiTro === "GiangVien") {
                     payload.giangVien = {
@@ -607,6 +610,22 @@ export default function AdminPage() {
                                             />
                                         </div>
                                     </div>
+                                    {modalMode === "create" && (
+                                        <div className="form-group">
+                                            <label>Ngành <span className="required">*</span></label>
+                                            <select
+                                                value={formMaNganh}
+                                                onChange={(e) => setFormMaNganh(e.target.value)}
+                                                required
+                                            >
+                                                <option value="">-- Chọn ngành --</option>
+                                                <option value="CNTT">CNTT - Công nghệ thông tin</option>
+                                                <option value="ATTT">ATTT - An toàn thông tin</option>
+                                                <option value="DTVT">DTVT - Điện tử viễn thông</option>
+                                                <option value="KT">KT - Kỹ thuật</option>
+                                            </select>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 

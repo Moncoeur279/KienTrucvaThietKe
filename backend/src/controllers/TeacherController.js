@@ -4,9 +4,7 @@ class TeacherController {
     async getStudents(req, res) {
         try {
             const { maLopHP } = req.params;
-            console.log(`>>> Gọi getStudents với maLopHP="${maLopHP}"`);
             const data = await TeacherService.getStudents(maLopHP);
-            console.log(`>>> Tìm thấy ${data.length} sinh viên`);
             res.json(data);
         } catch (err) {
             console.error("[ERROR getStudents]", err);
@@ -39,7 +37,6 @@ class TeacherController {
         try {
             const { maMH } = req.params;
             const tyle = await TeacherService.getTyLeByMaMH(maMH);
-            console.log(`tỷ lệ của môn ${maMH} là: ${tyle}`);
             res.json(tyle);
         } catch (err) {
             console.error("[ERROR getTyLe]", err);

@@ -2,6 +2,7 @@ const LopHPRepository = require("../repository/LopHPRepository");
 const MonHocRepository = require("../repository/MonHocRepository");
 const RoomConflictRule = require("./schedulingRules/RoomConflictRule");
 const TeacherConflictRule = require("./schedulingRules/TeacherConflictRule");
+const db = require("../models");
 
 const schedulingRules = [
     new RoomConflictRule(),
@@ -29,7 +30,7 @@ class LopHPService {
         if (!maLopHP || !maMH || !maGV || !hocKy || !namHoc || !phongHoc || !thu || !tietBatDau || !tietKetThuc || !siSoToiDa) {
             throw { status: 400, message: "Vui lòng điền đầy đủ thông tin bắt buộc: Môn học, Giảng viên, Học kỳ, Năm học, Thứ, Tiết học, Phòng học và Sĩ số tối đa." };
         }
-        
+
         const maxCap = parseInt(siSoToiDa, 10);
         if (isNaN(maxCap) || maxCap <= 0) {
             throw { status: 400, message: "Sĩ số tối đa phải là số nguyên dương." };
@@ -37,19 +38,22 @@ class LopHPService {
 
         const existing = await LopHPRepository.findByMaLopHP(maLopHP);
         if (existing) throw { status: 400, message: `Mã lớp HP "${maLopHP}" đã tồn tại.` };
-        
+
         const mon = await MonHocRepository.findByMaMH(maMH);
         if (!mon) throw { status: 404, message: "Môn học không tồn tại." };
 
-        for (const rule of schedulingRules) {
-            await rule.validate({ hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, maGV });
-        }
+        // Bọc kiểm tra conflict + ghi trong transaction để tránh race condition
+        return await db.sequelize.transaction(async (transaction) => {
+            for (const rule of schedulingRules) {
+                await rule.validate({ hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, maGV }, null, transaction);
+            }
 
-        return await LopHPRepository.create({
-            maLopHP, maMH, maGV, hocKy: hocKy || null, namHoc: namHoc || null,
-            phongHoc: phongHoc || null, thu: thu || null,
-            tietBatDau: tietBatDau || null, tietKetThuc: tietKetThuc || null,
-            siSoToiDa: siSoToiDa || 50, siSoHienTai: 0,
+            return await LopHPRepository.create({
+                maLopHP, maMH, maGV, hocKy: hocKy || null, namHoc: namHoc || null,
+                phongHoc: phongHoc || null, thu: thu || null,
+                tietBatDau: tietBatDau || null, tietKetThuc: tietKetThuc || null,
+                siSoToiDa: siSoToiDa || 50, siSoHienTai: 0,
+            }, transaction);
         });
     }
 
@@ -84,11 +88,15 @@ class LopHPService {
 
         const merged = { ...existing.toJSON(), ...updateData };
 
-        for (const rule of schedulingRules) {
-            await rule.validate(merged, maLopHP);
-        }
+        // Bọc kiểm tra conflict + ghi trong transaction để tránh race condition
+        await db.sequelize.transaction(async (transaction) => {
+            for (const rule of schedulingRules) {
+                await rule.validate(merged, maLopHP, transaction);
+            }
 
-        await LopHPRepository.update(maLopHP, updateData);
+            await LopHPRepository.update(maLopHP, updateData, transaction);
+        });
+
         return { message: "Cập nhật lớp HP thành công." };
     }
 

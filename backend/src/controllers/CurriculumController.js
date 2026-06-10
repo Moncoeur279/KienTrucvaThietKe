@@ -67,19 +67,26 @@ class CurriculumController {
                 return res.status(400).json({ message: `Chương trình đào tạo cho ngành ${maNganh} khóa ${khoaApDung} đã tồn tại.` });
             }
 
-            const ctdt = await db.ChuongTrinhDaoTao.create({ maNganh, khoaApDung });
-            let count = 0;
+            // Lấy danh sách môn clone trước transaction (chỉ đọc)
+            let sourceDetails = [];
             if (cloneFromID) {
-                const sourceDetails = await db.ChiTietChuongTrinh.findAll({ where: { chuongTrinhID: cloneFromID } });
+                sourceDetails = await db.ChiTietChuongTrinh.findAll({ where: { chuongTrinhID: cloneFromID } });
+            }
+
+            // Bọc tạo CTDT + clone chi tiết trong transaction
+            const { ctdt, count } = await db.sequelize.transaction(async (transaction) => {
+                const ctdt = await db.ChuongTrinhDaoTao.create({ maNganh, khoaApDung }, { transaction });
+                let count = 0;
                 for (const sd of sourceDetails) {
                     await db.ChiTietChuongTrinh.create({
                         chuongTrinhID: ctdt.id,
                         maMH: sd.maMH,
                         hocKyGoiY: sd.hocKyGoiY
-                    });
+                    }, { transaction });
                     count++;
                 }
-            }
+                return { ctdt, count };
+            });
 
             const NhatKyRepository = require("../repository/NhatKyRepository");
             await NhatKyRepository.log(

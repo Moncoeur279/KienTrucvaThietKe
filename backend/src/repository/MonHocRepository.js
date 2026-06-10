@@ -35,8 +35,8 @@ class MonHocRepository {
         return await db.MonHocTienQuyet.findOne({ where: { maMH, maMHTienQuyet } });
     }
 
-    async delete(maMH) {
-        return await db.MonHoc.destroy({ where: { maMH } });
+    async delete(maMH, transaction = null) {
+        return await db.MonHoc.destroy({ where: { maMH }, transaction });
     }
 }
 

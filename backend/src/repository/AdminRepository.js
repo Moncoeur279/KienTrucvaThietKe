@@ -53,43 +53,43 @@ class AdminRepository {
     /**
      * Tạo tài khoản mới
      */
-    async createAccount(data) {
-        return await db.Account.create(data);
+    async createAccount(data, transaction = null) {
+        return await db.Account.create(data, { transaction });
     }
 
     /**
      * Tạo sinh viên liên kết với account
      */
-    async createSinhVien(data) {
-        return await db.SinhVien.create(data);
+    async createSinhVien(data, transaction = null) {
+        return await db.SinhVien.create(data, { transaction });
     }
 
     /**
      * Tạo giảng viên liên kết với account
      */
-    async createGiangVien(data) {
-        return await db.GiangVien.create(data);
+    async createGiangVien(data, transaction = null) {
+        return await db.GiangVien.create(data, { transaction });
     }
 
     /**
      * Cập nhật tài khoản
      */
-    async updateAccount(id, data) {
-        return await db.Account.update(data, { where: { id } });
+    async updateAccount(id, data, transaction = null) {
+        return await db.Account.update(data, { where: { id }, transaction });
     }
 
     /**
      * Cập nhật thông tin sinh viên
      */
-    async updateSinhVien(accountID, data) {
-        return await db.SinhVien.update(data, { where: { accountID } });
+    async updateSinhVien(accountID, data, transaction = null) {
+        return await db.SinhVien.update(data, { where: { accountID }, transaction });
     }
 
     /**
      * Cập nhật thông tin giảng viên
      */
-    async updateGiangVien(accountID, data) {
-        return await db.GiangVien.update(data, { where: { accountID } });
+    async updateGiangVien(accountID, data, transaction = null) {
+        return await db.GiangVien.update(data, { where: { accountID }, transaction });
     }
 
     /**

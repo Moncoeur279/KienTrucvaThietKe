@@ -13,7 +13,5 @@ router.put("/class/:maLopHP/publish", (req, res) => TeacherController.publishSco
 router.put("/class/:maLopHP/unpublish", (req, res) => TeacherController.unpublishScores(req, res));
 
 router.get("/subject/:maMH/tyle", (req, res) => TeacherController.getTyle(req, res));
-router.put("/score/:id", (req, res) => TeacherController.updateScore(req, res));
-router.put("/publish/:maLopHP", (req, res) => TeacherController.publish(req, res));
 
 module.exports = router;

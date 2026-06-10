@@ -20,12 +20,12 @@ class LopHPRepository {
         return await db.LopHP.findByPk(maLopHP);
     }
 
-    async create(data) {
-        return await db.LopHP.create(data);
+    async create(data, transaction = null) {
+        return await db.LopHP.create(data, { transaction });
     }
 
-    async update(maLopHP, data) {
-        return await db.LopHP.update(data, { where: { maLopHP } });
+    async update(maLopHP, data, transaction = null) {
+        return await db.LopHP.update(data, { where: { maLopHP }, transaction });
     }
 
     async getAllGiangVien() {
@@ -57,7 +57,7 @@ class LopHPRepository {
         });
     }
 
-    async findConflictRoom(params) {
+    async findConflictRoom(params, transaction = null) {
         const { Op } = require("sequelize");
         const { hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, excludeMaLopHP } = params;
         const where = {
@@ -71,10 +71,10 @@ class LopHPRepository {
         if (excludeMaLopHP) {
             where.maLopHP = { [Op.ne]: excludeMaLopHP };
         }
-        return await db.LopHP.findOne({ where });
+        return await db.LopHP.findOne({ where, transaction });
     }
 
-    async findConflictTeacher(params) {
+    async findConflictTeacher(params, transaction = null) {
         const { Op } = require("sequelize");
         const { hocKy, namHoc, maGV, thu, tietBatDau, tietKetThuc, excludeMaLopHP } = params;
         const where = {
@@ -88,7 +88,7 @@ class LopHPRepository {
         if (excludeMaLopHP) {
             where.maLopHP = { [Op.ne]: excludeMaLopHP };
         }
-        return await db.LopHP.findOne({ where });
+        return await db.LopHP.findOne({ where, transaction });
     }
 }
 

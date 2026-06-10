@@ -66,35 +66,32 @@ class MonHocService {
 
         const db = require("../models");
 
-        // Ràng buộc 1: Chưa có lớp học phần của môn đó
+        // Kiểm tra các ràng buộc trước (đọc, không cần transaction)
         const lopHP = await db.LopHP.findOne({ where: { maMH } });
         if (lopHP) throw { status: 400, message: "Môn học đã có lớp học phần được mở, không thể xóa!" };
 
-        // Ràng buộc 2: Chưa có sinh viên đăng ký (qua lớp HP)
         const registered = await db.DangKyHoc.findOne({
             include: [{ model: db.LopHP, where: { maMH } }]
         });
         if (registered) throw { status: 400, message: "Môn học đã có sinh viên đăng ký học tập, không thể xóa!" };
 
-        // Ràng buộc 3: Chưa có dữ liệu điểm sinh viên
         const scoreExists = await db.Diem.findOne({
             include: [{ model: db.LopHP, where: { maMH } }]
         });
         if (scoreExists) throw { status: 400, message: "Môn học đã có dữ liệu điểm thi của sinh viên, không thể xóa!" };
 
-        // Ràng buộc phụ: Môn học tiên quyết của môn khác
         const isPrereq = await db.MonHocTienQuyet.findOne({ where: { maMHTienQuyet: maMH } });
         if (isPrereq) throw { status: 400, message: "Môn học đang là điều kiện tiên quyết của môn học khác, không thể xóa!" };
 
-        // Ràng buộc phụ: Thuộc chương trình đào tạo
         const inCtdt = await db.ChiTietChuongTrinh.findOne({ where: { maMH } });
         if (inCtdt) throw { status: 400, message: "Môn học đang nằm trong khung chương trình đào tạo, không thể xóa trước khi loại bỏ khỏi CTĐT!" };
 
-        // Xóa các liên kết tiên quyết mà môn học này tự gán
-        await db.MonHocTienQuyet.destroy({ where: { maMH } });
+        // Bọc các bước xóa trong transaction: xóa liên kết rồi xóa môn, rollback nếu có lỗi
+        await db.sequelize.transaction(async (transaction) => {
+            await db.MonHocTienQuyet.destroy({ where: { maMH }, transaction });
+            await MonHocRepository.delete(maMH, transaction);
+        });
 
-        // Thực hiện xóa môn học
-        await MonHocRepository.delete(maMH);
         return { message: "Xóa môn học thành công." };
     }
 }

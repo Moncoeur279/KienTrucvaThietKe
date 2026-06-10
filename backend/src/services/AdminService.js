@@ -1,5 +1,6 @@
 const bcrypt = require("bcrypt");
 const AdminRepository = require("../repository/AdminRepository");
+const db = require("../models");
 
 const SALT_ROUNDS = 10;
 const DEFAULT_PASSWORD = "123456";
@@ -30,7 +31,7 @@ class AdminService {
     async createAccount(data) {
         const { tenTaiKhoan, matKhau, vaiTro, sinhVien, giangVien } = data;
 
-        // Kiểm tra tên tài khoản trùng
+        // Kiểm tra tên tài khoản trùng (trước transaction để tránh lock dư)
         const existing = await AdminRepository.findByTenTaiKhoan(tenTaiKhoan);
         if (existing) {
             throw { status: 400, message: "Tên tài khoản đã tồn tại." };
@@ -45,6 +46,9 @@ class AdminService {
         if (vaiTro === "SinhVien") {
             if (!sinhVien || !sinhVien.mssv || !sinhVien.hoTen) {
                 throw { status: 400, message: "Vui lòng nhập MSSV và họ tên sinh viên." };
+            }
+            if (!sinhVien.maNganh) {
+                throw { status: 400, message: "Vui lòng nhập mã ngành của sinh viên." };
             }
             const existingSV = await AdminRepository.findSinhVienByMSSV(sinhVien.mssv);
             if (existingSV) {
@@ -63,43 +67,47 @@ class AdminService {
             }
         }
 
-        // Hash mật khẩu
+        // Hash mật khẩu (ngoài transaction vì bcrypt tốn CPU)
         const hashedPassword = await bcrypt.hash(matKhau || DEFAULT_PASSWORD, SALT_ROUNDS);
 
-        // Tạo account
-        const account = await AdminRepository.createAccount({
-            tenTaiKhoan,
-            matKhau: hashedPassword,
-            vaiTro,
-            trangThai: "HoatDong",
+        // Bọc toàn bộ các bước ghi DB trong transaction để đảm bảo tính toàn vẹn
+        return await db.sequelize.transaction(async (transaction) => {
+            // Tạo account
+            const account = await AdminRepository.createAccount({
+                tenTaiKhoan,
+                matKhau: hashedPassword,
+                vaiTro,
+                trangThai: "HoatDong",
+            }, transaction);
+
+            // Tạo bản ghi liên kết
+            if (vaiTro === "SinhVien" && sinhVien) {
+                await AdminRepository.createSinhVien({
+                    mssv: sinhVien.mssv,
+                    hoTen: sinhVien.hoTen,
+                    lop: sinhVien.lop || null,
+                    khoaHoc: sinhVien.khoaHoc || null,
+                    maNganh: sinhVien.maNganh,
+                    accountID: account.id,
+                }, transaction);
+            }
+
+            if (vaiTro === "GiangVien" && giangVien) {
+                await AdminRepository.createGiangVien({
+                    maGV: giangVien.maGV,
+                    hoTen: giangVien.hoTen,
+                    khoa: giangVien.khoa || null,
+                    accountID: account.id,
+                }, transaction);
+            }
+
+            return {
+                id: account.id,
+                tenTaiKhoan: account.tenTaiKhoan,
+                vaiTro: account.vaiTro,
+                trangThai: account.trangThai,
+            };
         });
-
-        // Tạo bản ghi liên kết
-        if (vaiTro === "SinhVien" && sinhVien) {
-            await AdminRepository.createSinhVien({
-                mssv: sinhVien.mssv,
-                hoTen: sinhVien.hoTen,
-                lop: sinhVien.lop || null,
-                khoaHoc: sinhVien.khoaHoc || null,
-                accountID: account.id,
-            });
-        }
-
-        if (vaiTro === "GiangVien" && giangVien) {
-            await AdminRepository.createGiangVien({
-                maGV: giangVien.maGV,
-                hoTen: giangVien.hoTen,
-                khoa: giangVien.khoa || null,
-                accountID: account.id,
-            });
-        }
-
-        return {
-            id: account.id,
-            tenTaiKhoan: account.tenTaiKhoan,
-            vaiTro: account.vaiTro,
-            trangThai: account.trangThai,
-        };
     }
 
     /**
@@ -113,7 +121,7 @@ class AdminService {
 
         const { tenTaiKhoan, sinhVien, giangVien } = data;
 
-        // Kiểm tra tên tài khoản trùng (nếu đổi)
+        // Kiểm tra tên tài khoản trùng (trước transaction để tránh lock dư)
         if (tenTaiKhoan && tenTaiKhoan !== account.tenTaiKhoan) {
             const existing = await AdminRepository.findByTenTaiKhoan(tenTaiKhoan);
             if (existing) {
@@ -121,32 +129,32 @@ class AdminService {
             }
         }
 
-        // Cập nhật account
-        const updateData = {};
-        if (tenTaiKhoan) updateData.tenTaiKhoan = tenTaiKhoan;
+        // Bọc tất cả các bước ghi trong transaction để Account và SinhVien/GiangVien đồng bộ
+        await db.sequelize.transaction(async (transaction) => {
+            const updateData = {};
+            if (tenTaiKhoan) updateData.tenTaiKhoan = tenTaiKhoan;
 
-        if (Object.keys(updateData).length > 0) {
-            await AdminRepository.updateAccount(id, updateData);
-        }
+            if (Object.keys(updateData).length > 0) {
+                await AdminRepository.updateAccount(id, updateData, transaction);
+            }
 
-        // Cập nhật thông tin SinhVien nếu có
-        if (account.vaiTro === "SinhVien" && sinhVien) {
-            await AdminRepository.updateSinhVien(id, {
-                hoTen: sinhVien.hoTen,
-                lop: sinhVien.lop,
-                khoaHoc: sinhVien.khoaHoc,
-            });
-        }
+            if (account.vaiTro === "SinhVien" && sinhVien) {
+                await AdminRepository.updateSinhVien(id, {
+                    hoTen: sinhVien.hoTen,
+                    lop: sinhVien.lop,
+                    khoaHoc: sinhVien.khoaHoc,
+                }, transaction);
+            }
 
-        // Cập nhật thông tin GiangVien nếu có
-        if (account.vaiTro === "GiangVien" && giangVien) {
-            await AdminRepository.updateGiangVien(id, {
-                hoTen: giangVien.hoTen,
-                khoa: giangVien.khoa,
-            });
-        }
+            if (account.vaiTro === "GiangVien" && giangVien) {
+                await AdminRepository.updateGiangVien(id, {
+                    hoTen: giangVien.hoTen,
+                    khoa: giangVien.khoa,
+                }, transaction);
+            }
+        });
 
-        // Trả về tài khoản đã cập nhật
+        // Trả về tài khoản đã cập nhật (đọc sau transaction)
         return await AdminRepository.findAccountById(id);
     }
 
@@ -185,7 +193,7 @@ class AdminService {
         return {
             id: account.id,
             tenTaiKhoan: account.tenTaiKhoan,
-            message: `Mật khẩu đã được reset thành "${password}".`,
+            message: "Reset mật khẩu thành công.",
         };
     }
 }

@@ -82,8 +82,8 @@ class TeacherRepository {
         });
     }
 
-    async updateScoreByCompositeKey(mssv, maLopHP, data) {
-        return await db.Diem.update(data, { where: { mssv, maLopHP } });
+    async updateScoreByCompositeKey(mssv, maLopHP, data, transaction = null) {
+        return await db.Diem.update(data, { where: { mssv, maLopHP }, transaction });
     }
 
     async updatePublishStatus(maLopHP, trangThai) {

@@ -27,8 +27,6 @@ class TeacherService {
         const diemTB = strategy.calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
         const xepLoai = strategy.getLetterGrade(diemTB, { diemCC, diemGK, diemCK });
 
-        console.log("Dữ liệu gửi cập nhật:", { id, diemCC, diemGK, diemCK, diemTB, xepLoai, time: new Date() });
-
         return await TeacherRepository.updateScoreById(id, diemCC, diemGK, diemCK, diemTB, xepLoai);
     }
 
@@ -136,10 +134,9 @@ class TeacherService {
 
         const strategy = GradingStrategyFactory.getStrategy(maMH, maNganh);
 
-        let updated = 0;
+        // Validate toàn bộ trước khi ghi DB để tránh rollback một phần
         for (const item of scoresArray) {
-            const { mssv, diemCC, diemGK, diemCK } = item;
-
+            const { diemCC, diemGK, diemCK } = item;
             if (diemCC !== undefined && diemCC !== null && (diemCC < 0 || diemCC > 10)) {
                 throw { status: 400, message: "Điểm chuyên cần phải nằm trong khoảng từ 0 đến 10." };
             }
@@ -149,21 +146,29 @@ class TeacherService {
             if (diemCK !== undefined && diemCK !== null && (diemCK < 0 || diemCK > 10)) {
                 throw { status: 400, message: "Điểm cuối kỳ phải nằm trong khoảng từ 0 đến 10." };
             }
-
-            const diemTB = strategy.calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
-            const xepLoai = strategy.getLetterGrade(diemTB, { diemCC, diemGK, diemCK });
-
-            const data = { NgayCapNhat: db.sequelize.literal('CURRENT_TIMESTAMP') };
-            if (diemCC != null) data.diemCC = diemCC;
-            if (diemGK != null) data.diemGK = diemGK;
-            if (diemCK != null) data.diemCK = diemCK;
-            if (diemTB != null) { data.diemTB = diemTB; data.XepLoai = xepLoai; }
-
-            const [count] = await TeacherRepository.updateScoreByCompositeKey(mssv, maLopHP, data);
-            updated += count;
         }
 
-        return { message: `Đã cập nhật điểm cho ${updated} sinh viên.` };
+        // Bọc toàn bộ ghi DB trong transaction: hoặc tất cả thành công, hoặc rollback hết
+        return await db.sequelize.transaction(async (transaction) => {
+            let updated = 0;
+            for (const item of scoresArray) {
+                const { mssv, diemCC, diemGK, diemCK } = item;
+
+                const diemTB = strategy.calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK);
+                const xepLoai = strategy.getLetterGrade(diemTB, { diemCC, diemGK, diemCK });
+
+                const data = { NgayCapNhat: db.sequelize.literal('CURRENT_TIMESTAMP') };
+                if (diemCC != null) data.diemCC = diemCC;
+                if (diemGK != null) data.diemGK = diemGK;
+                if (diemCK != null) data.diemCK = diemCK;
+                if (diemTB != null) { data.diemTB = diemTB; data.XepLoai = xepLoai; }
+
+                const [count] = await TeacherRepository.updateScoreByCompositeKey(mssv, maLopHP, data, transaction);
+                updated += count;
+            }
+
+            return { message: `Đã cập nhật điểm cho ${updated} sinh viên.` };
+        });
     }
 
     async publishScores(maLopHP, maGV, publish = true) {
