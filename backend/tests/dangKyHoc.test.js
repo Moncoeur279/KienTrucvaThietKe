@@ -6,7 +6,7 @@ jest.setTimeout(30000);
 describe("USE CASE 4: ĐĂNG KÝ MÔN HỌC (REGISTRATION)", () => {
     let adminToken;
     let studentToken;
-    let maLopHP = "LHP252BAS130201"; // Lớp Tiếng Anh E2 kỳ 2 năm 2025-2026 trong DB mẫu
+    let maLopHP = "LHP231ATT142101"; // Lớp ATT1421 kỳ 1 năm 2026-2027 hoạt động trong DB mẫu
     let createdDotId = null;         // id đợt đăng ký do TC05 tạo (để dọn)
 
     beforeAll(async () => {
@@ -32,7 +32,7 @@ describe("USE CASE 4: ĐĂNG KÝ MÔN HỌC (REGISTRATION)", () => {
 
     test("Lấy danh sách các lớp học phần được phép đăng ký thành công", async () => {
         const res = await request(app)
-            .get("/api/dangkyhoc/classes?hocKy=2&namHoc=2025-2026")
+            .get("/api/dangkyhoc/classes?hocKy=1&namHoc=2026-2027")
             .set("Authorization", `Bearer ${studentToken}`);
         
         expect(res.statusCode).toBe(200);
@@ -79,6 +79,29 @@ describe("USE CASE 4: ĐĂNG KÝ MÔN HỌC (REGISTRATION)", () => {
         expect(res.body.dot).toHaveProperty("namHoc", "2026-2027");
         createdDotId = res.body.dot?.id ?? null;
         console.log("   ✅ [PASS] UC4 - TC05: Admin tạo mới một đợt đăng ký môn học thành công (2026-2027)");
+    });
+
+    test("Từ chối xóa đợt đăng ký đang trong thời gian mở", async () => {
+        const db = require("../src/models");
+        const { Op } = require("sequelize");
+        const activeDot = await db.DotDangKy.findOne({
+            where: {
+                ngayBatDau: { [Op.lte]: db.sequelize.literal('GETDATE()') },
+                ngayKetThuc: { [Op.gte]: db.sequelize.literal('GETDATE()') }
+            }
+        });
+        
+        if (activeDot) {
+            const res = await request(app)
+                .delete(`/api/dangkyhoc/dot/${activeDot.id}`)
+                .set("Authorization", `Bearer ${adminToken}`);
+            
+            expect(res.statusCode).toBe(400);
+            expect(res.body.message).toContain("Không thể xóa đợt đăng ký đang trong thời gian mở.");
+            console.log("   ✅ [PASS] UC4 - TC06: Từ chối xóa đợt đăng ký đang trong thời gian mở thành công");
+        } else {
+            console.log("   ⚠️ [SKIP] UC4 - TC06: Không tìm thấy đợt đăng ký đang mở để test");
+        }
     });
 
     afterAll(async () => {

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
 import usePagePersist from "../hooks/usePagePersist";
-import { FiPlus, FiEdit2, FiTrash2, FiX, FiCalendar, FiFilter } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiCalendar, FiFilter, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
 const toDMY = (dateStr) => {
@@ -33,6 +33,7 @@ const isValidDMY = (dateStr) => {
 
 export default function DotDangKyPage() {
     const [dots, setDots] = useState([]);
+    const [cohorts, setCohorts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const ngayBDRef = useRef(null);
@@ -54,23 +55,54 @@ export default function DotDangKyPage() {
     const { currentPage, setCurrentPage } = usePagePersist("adminDotDangKy", !loading);
     const firstFilterRun = useRef(true);
 
+    const filteredDots = dots.filter(dot => {
+        if (filterNamHoc && dot.namHoc !== filterNamHoc) return false;
+        if (filterKhoaHoc && dot.khoaHoc !== filterKhoaHoc) return false;
+        return true;
+    });
+
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filteredDots.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filteredDots.length / itemsPerPage);
+
     const fetchDots = useCallback(async () => {
         try {
             setLoading(true);
             const res = await apiClient.get("/api/dangkyhoc/dot");
             const data = await res.json();
-            const sorted = (data.dots || []).sort((a, b) => b.id - a.id);
+            const sorted = (data.dots || []).sort((a, b) => {
+                const dateA = new Date(a.ngayBatDau);
+                const dateB = new Date(b.ngayBatDau);
+                return dateB.getTime() - dateA.getTime() || b.id - a.id;
+            });
             setDots(sorted);
         } catch (err) { console.error(err); }
         finally { setLoading(false); }
     }, []);
 
-    useEffect(() => { fetchDots(); }, [fetchDots]);
+    const fetchCohorts = useCallback(async () => {
+        try {
+            const res = await apiClient.get("/api/dangkyhoc/cohorts");
+            if (res.ok) {
+                const data = await res.json();
+                setCohorts(data.cohorts || []);
+            }
+        } catch (err) { console.error(err); }
+    }, []);
+
+    useEffect(() => { fetchDots(); fetchCohorts(); }, [fetchDots, fetchCohorts]);
 
     useEffect(() => {
         if (firstFilterRun.current) { firstFilterRun.current = false; return; }
         setCurrentPage(1);
-    }, [filterNamHoc, filterKhoaHoc]);
+    }, [filterNamHoc, filterKhoaHoc, setCurrentPage]);
+
+    useEffect(() => {
+        if (totalPages > 0 && currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [totalPages, currentPage, setCurrentPage]);
 
     const resetForm = () => {
         setFormHocKy(""); setFormNamHoc(""); setFormKhoaHoc(""); setFormNgayBD("");
@@ -103,11 +135,15 @@ export default function DotDangKyPage() {
             return;
         }
 
-        const currentYear = new Date().getFullYear();
+        const [y1, y2] = formNamHoc.split("-").map(Number);
         const startYear = new Date(dateBD).getFullYear();
         const endYear = new Date(dateKT).getFullYear();
-        if (startYear < currentYear - 1 || startYear > currentYear + 1 || endYear < currentYear - 1 || endYear > currentYear + 1) {
-            alert(`❌ Năm của ngày bắt đầu/kết thúc phải nằm trong khoảng từ ${currentYear - 1} đến ${currentYear + 1}.`);
+        if (startYear !== y1 && startYear !== y2) {
+            alert(`❌ Năm của ngày bắt đầu (${startYear}) không khớp với năm học đã chọn (${formNamHoc}). Phải là năm ${y1} hoặc ${y2}.`);
+            return;
+        }
+        if (endYear !== y1 && endYear !== y2) {
+            alert(`❌ Năm của ngày kết thúc (${endYear}) không khớp với năm học đã chọn (${formNamHoc}). Phải là năm ${y1} hoặc ${y2}.`);
             return;
         }
 
@@ -159,16 +195,36 @@ export default function DotDangKyPage() {
 
     const formatDate = (d) => d ? new Date(d).toLocaleDateString("vi-VN") : "-";
 
-    const filteredDots = dots.filter(dot => {
-        if (filterNamHoc && dot.namHoc !== filterNamHoc) return false;
-        if (filterKhoaHoc && dot.khoaHoc !== filterKhoaHoc) return false;
-        return true;
-    });
+    const getPaginationRange = () => {
+        if (totalPages <= 7) {
+            return Array.from({ length: totalPages }, (_, i) => i + 1);
+        }
 
-    const indexOfLastItem = currentPage * itemsPerPage;
-    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-    const currentItems = filteredDots.slice(indexOfFirstItem, indexOfLastItem);
-    const totalPages = Math.ceil(filteredDots.length / itemsPerPage);
+        const range = [];
+        if (currentPage <= 4) {
+            for (let i = 1; i <= 5; i++) {
+                range.push(i);
+            }
+            range.push('...');
+            range.push(totalPages);
+        } else if (currentPage >= totalPages - 3) {
+            range.push(1);
+            range.push('...');
+            for (let i = totalPages - 4; i <= totalPages; i++) {
+                range.push(i);
+            }
+        } else {
+            range.push(1);
+            range.push('...');
+            range.push(currentPage - 1);
+            range.push(currentPage);
+            range.push(currentPage + 1);
+            range.push('...');
+            range.push(totalPages);
+        }
+
+        return range;
+    };
 
     return (
         <div className="admin-page">
@@ -199,14 +255,16 @@ export default function DotDangKyPage() {
                         <FiFilter className="filter-icon" />
                         <select value={filterKhoaHoc} onChange={e => setFilterKhoaHoc(e.target.value)}>
                             <option value="">-- Tất cả khóa --</option>
-                            {Array.from(new Set(dots.map(d => d.khoaHoc).filter(Boolean)))
-                                .sort()
-                                .map(c => (
-                                    <option key={c} value={c}>
-                                        {c.startsWith("Trước ") ? `Khóa cũ (${c})` : `Khóa ${c}`}
-                                    </option>
-                                ))
-                            }
+                            {cohorts.map(c => (
+                                <option key={c} value={c}>Khóa {c}</option>
+                            ))}
+                            {(() => {
+                                const currentYear = new Date().getFullYear();
+                                const oldCohortVal = `Trước ${currentYear - 4}`;
+                                return (
+                                    <option value={oldCohortVal}>Khóa cũ (Trước {currentYear - 4})</option>
+                                );
+                            })()}
                         </select>
                     </div>
                 </div>
@@ -222,8 +280,8 @@ export default function DotDangKyPage() {
                             <thead>
                                 <tr>
                                     <th className="col-id">Học kỳ</th>
-                                    <th className="col-code">Năm học</th>
-                                    <th className="col-code">Khóa học</th>
+                                    <th className="col-academic-year">Năm học</th>
+                                    <th className="col-cohort">Khóa học</th>
                                     <th className="col-fullname">Ngày bắt đầu</th>
                                     <th className="col-fullname">Ngày kết thúc</th>
                                     <th className="col-id">TC tối đa</th>
@@ -235,8 +293,8 @@ export default function DotDangKyPage() {
                                 {currentItems.length > 0 ? currentItems.map(dot => (
                                     <tr key={dot.id}>
                                         <td className="col-id">HK{dot.hocKy}</td>
-                                        <td className="col-code">{dot.namHoc}</td>
-                                        <td className="col-code">{dot.khoaHoc || "-"}</td>
+                                        <td className="col-academic-year">{dot.namHoc}</td>
+                                        <td className="col-cohort">{dot.khoaHoc || "-"}</td>
                                         <td className="col-fullname">{formatDate(dot.ngayBatDau)}</td>
                                         <td className="col-fullname">{formatDate(dot.ngayKetThuc)}</td>
                                         <td className="col-id">{dot.soTinChiToiDa || "-"}</td>
@@ -255,7 +313,7 @@ export default function DotDangKyPage() {
                                                 <button className="action-btn btn-action-edit" onClick={() => openEdit(dot)} title="Sửa">
                                                     <FiEdit2 />
                                                 </button>
-                                                <button className="action-btn btn-action-lock" onClick={() => handleDelete(dot)} title="Xóa">
+                                                <button className="action-btn btn-action-delete" onClick={() => handleDelete(dot)} title="Xóa">
                                                     <FiTrash2 />
                                                 </button>
                                             </div>
@@ -276,28 +334,57 @@ export default function DotDangKyPage() {
                                     <button 
                                         type="button"
                                         className="pagination-btn" 
+                                        onClick={() => setCurrentPage(1)}
+                                        disabled={currentPage === 1}
+                                        title="Trang đầu"
+                                    >
+                                        <FiChevronsLeft />
+                                    </button>
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
                                         onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                         disabled={currentPage === 1}
+                                        title="Trang trước"
                                     >
-                                        Trước
+                                        <FiChevronLeft />
                                     </button>
-                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
-                                        <button
-                                            key={pageNum}
-                                            type="button"
-                                            className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
-                                            onClick={() => setCurrentPage(pageNum)}
-                                        >
-                                            {pageNum}
-                                        </button>
-                                    ))}
+                                    {getPaginationRange().map((pageNum, idx) => {
+                                        if (pageNum === '...') {
+                                            return (
+                                                <span key={`dots-${idx}`} className="pagination-dots">
+                                                    ...
+                                                </span>
+                                            );
+                                        }
+                                        return (
+                                            <button
+                                                key={pageNum}
+                                                type="button"
+                                                className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                                                onClick={() => setCurrentPage(pageNum)}
+                                            >
+                                                {pageNum}
+                                            </button>
+                                        );
+                                    })}
                                     <button 
                                         type="button"
                                         className="pagination-btn" 
                                         onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                         disabled={currentPage === totalPages}
+                                        title="Trang sau"
                                     >
-                                        Sau
+                                        <FiChevronRight />
+                                    </button>
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
+                                        onClick={() => setCurrentPage(totalPages)}
+                                        disabled={currentPage === totalPages}
+                                        title="Trang cuối"
+                                    >
+                                        <FiChevronsRight />
                                     </button>
                                 </div>
                             </div>
@@ -331,7 +418,6 @@ export default function DotDangKyPage() {
                                         {(() => {
                                             const currentYear = new Date().getFullYear();
                                             const years = [
-                                                `${currentYear - 2}-${currentYear - 1}`,
                                                 `${currentYear - 1}-${currentYear}`,
                                                 `${currentYear}-${currentYear + 1}`,
                                                 `${currentYear + 1}-${currentYear + 2}`,
@@ -389,18 +475,16 @@ export default function DotDangKyPage() {
                                     <label>Khóa tuyển sinh <span className="required">*</span></label>
                                     <select value={formKhoaHoc} onChange={e => setFormKhoaHoc(e.target.value)} required>
                                         <option value="">-- Chọn khóa --</option>
+                                        {cohorts.map(c => (
+                                            <option key={c} value={c.toString()}>Khóa {c}</option>
+                                        ))}
                                         {(() => {
                                             const currentYear = new Date().getFullYear();
-                                            const baseCohort = currentYear - 4; // e.g. 2022 when currentYear is 2026
-                                            const cohorts = [];
-                                            for (let y = baseCohort; y <= currentYear + 1; y++) {
-                                                cohorts.push(y);
-                                            }
-                                            return cohorts.map(c => (
-                                                <option key={c} value={c.toString()}>Khóa {c}</option>
-                                            ));
+                                            const oldCohortVal = `Trước ${currentYear - 4}`;
+                                            return (
+                                                <option value={oldCohortVal}>Khóa cũ (Trước {currentYear - 4})</option>
+                                            );
                                         })()}
-                                        <option value={`Trước ${new Date().getFullYear() - 4}`}>Khóa cũ (Trước {new Date().getFullYear() - 4})</option>
                                     </select>
                                 </div>
                                 <div className="form-group">

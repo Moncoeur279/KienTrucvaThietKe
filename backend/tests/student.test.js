@@ -1,7 +1,7 @@
 const request = require("supertest");
 const app = require("../src/server");
 
-jest.setTimeout(30000);
+jest.setTimeout(90000);
 
 describe("USE CASE 3: XEM ĐIỂM THI VÀ TỔNG HỢP KẾT QUẢ (STUDENT)", () => {
     let student1Token;

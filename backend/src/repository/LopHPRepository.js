@@ -12,7 +12,11 @@ class LopHPRepository {
                 { model: db.MonHoc, attributes: ["maMH", "tenMH", "soTinChi"] },
                 { model: db.GiangVien, attributes: ["maGV", "hoTen"] },
             ],
-            order: [["maLopHP", "ASC"]],
+            order: [
+                ["namHoc", "DESC"],
+                ["hocKy", "DESC"],
+                ["maLopHP", "DESC"]
+            ],
         });
     }
 
@@ -89,6 +93,10 @@ class LopHPRepository {
             where.maLopHP = { [Op.ne]: excludeMaLopHP };
         }
         return await db.LopHP.findOne({ where, transaction });
+    }
+
+    async delete(maLopHP, transaction = null) {
+        return await db.LopHP.destroy({ where: { maLopHP }, transaction });
     }
 }
 

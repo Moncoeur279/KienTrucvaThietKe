@@ -41,7 +41,7 @@ export default function usePagePersist(storageKey, ready) {
         if (!Number.isNaN(savedScroll) && savedScroll > 0) {
             requestAnimationFrame(() => window.scrollTo(0, savedScroll));
         }
-    }, [ready]);
+    }, [ready, SCROLL_KEY]);
 
     return { currentPage, setCurrentPage };
 }

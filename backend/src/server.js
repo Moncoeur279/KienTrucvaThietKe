@@ -13,6 +13,30 @@ const PORT = process.env.PORT || 3030;
 app.use(corsConfig);
 app.use(express.json());
 
+// REQUEST LOGGING MIDDLEWARE
+app.use((req, res, next) => {
+    const start = Date.now();
+    const { method, url, ip } = req;
+    res.on("finish", () => {
+        const duration = Date.now() - start;
+        const status = res.statusCode;
+        
+        let statusColor = "\x1b[32m"; // Xanh lá cho 2xx
+        if (status >= 300 && status < 400) {
+            statusColor = "\x1b[36m"; // Xanh dương cho 3xx
+        } else if (status >= 400 && status < 500) {
+            statusColor = "\x1b[33m"; // Vàng cho 4xx
+        } else if (status >= 500) {
+            statusColor = "\x1b[31m"; // Đỏ cho 5xx
+        }
+        const resetColor = "\x1b[0m";
+        const timestamp = new Date().toLocaleString("vi-VN");
+        
+        console.log(`[${timestamp}] IP: ${ip} | Hoạt động: ${method} ${url} | Trạng thái: ${statusColor}${status}${resetColor} | Phản hồi: ${duration}ms`);
+    });
+    next();
+});
+
 // ROUTE
 const authRoutes = require("./routes/AuthRoutes");
 const teacherRoutes = require("./routes/TeacherRoutes");

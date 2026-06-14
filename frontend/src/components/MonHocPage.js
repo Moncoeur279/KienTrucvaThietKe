@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
 import usePagePersist from "../hooks/usePagePersist";
-import { FiPlus, FiEdit2, FiX, FiSearch, FiLink, FiTrash2 } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiX, FiSearch, FiLink, FiTrash2, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
 export default function MonHocPage() {
@@ -28,6 +28,16 @@ export default function MonHocPage() {
     const { currentPage, setCurrentPage } = usePagePersist("adminMonHoc", !loading);
     const firstFilterRun = useRef(true);
 
+    const filtered = monHocs.filter(m =>
+        m.maMH.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        m.tenMH.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filtered.length / itemsPerPage);
+
     const fetchData = useCallback(async () => {
         try {
             setLoading(true);
@@ -43,17 +53,13 @@ export default function MonHocPage() {
     useEffect(() => {
         if (firstFilterRun.current) { firstFilterRun.current = false; return; }
         setCurrentPage(1);
-    }, [searchTerm]);
+    }, [searchTerm, setCurrentPage]);
 
-    const filtered = monHocs.filter(m =>
-        m.maMH.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        m.tenMH.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    const indexOfLastItem = currentPage * itemsPerPage;
-    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-    const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
-    const totalPages = Math.ceil(filtered.length / itemsPerPage);
+    useEffect(() => {
+        if (totalPages > 0 && currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [totalPages, currentPage, setCurrentPage]);
 
     const resetForm = () => { setFMaMH(""); setFTenMH(""); setFSoTC(""); setFCC(""); setFGK(""); setFCK(""); setEditingMH(null); };
 
@@ -116,6 +122,37 @@ export default function MonHocPage() {
 
     const pctLabel = (v) => v != null ? `${Math.round(v * 100)}%` : "-";
 
+    const getPaginationRange = () => {
+        if (totalPages <= 7) {
+            return Array.from({ length: totalPages }, (_, i) => i + 1);
+        }
+
+        const range = [];
+        if (currentPage <= 4) {
+            for (let i = 1; i <= 5; i++) {
+                range.push(i);
+            }
+            range.push('...');
+            range.push(totalPages);
+        } else if (currentPage >= totalPages - 3) {
+            range.push(1);
+            range.push('...');
+            for (let i = totalPages - 4; i <= totalPages; i++) {
+                range.push(i);
+            }
+        } else {
+            range.push(1);
+            range.push('...');
+            range.push(currentPage - 1);
+            range.push(currentPage);
+            range.push(currentPage + 1);
+            range.push('...');
+            range.push(totalPages);
+        }
+
+        return range;
+    };
+
     return (
         <div className="admin-page">
             <Header title="Quản lý Môn học" subtitle="Trang quản trị hệ thống" />
@@ -135,8 +172,8 @@ export default function MonHocPage() {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th className="col-code">Mã MH</th>
-                                    <th>Tên môn học</th>
+                                    <th className="col-subject-code">Mã MH</th>
+                                    <th className="col-subject-name">Tên môn học</th>
                                     <th className="col-id">TC</th>
                                     <th className="col-pct">CC</th>
                                     <th className="col-pct">GK</th>
@@ -148,8 +185,8 @@ export default function MonHocPage() {
                             <tbody>
                                 {currentItems.length > 0 ? currentItems.map(m => (
                                     <tr key={m.maMH}>
-                                        <td className="col-code td-username">{m.maMH}</td>
-                                        <td>{m.tenMH}</td>
+                                        <td className="col-subject-code td-username">{m.maMH}</td>
+                                        <td className="col-subject-name">{m.tenMH}</td>
                                         <td className="col-id">{m.soTinChi}</td>
                                         <td className="col-pct">{pctLabel(m.tyLeCC)}</td>
                                         <td className="col-pct">{pctLabel(m.tyLeGK)}</td>
@@ -186,28 +223,57 @@ export default function MonHocPage() {
                                     <button 
                                         type="button"
                                         className="pagination-btn" 
+                                        onClick={() => setCurrentPage(1)}
+                                        disabled={currentPage === 1}
+                                        title="Trang đầu"
+                                    >
+                                        <FiChevronsLeft />
+                                    </button>
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
                                         onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                         disabled={currentPage === 1}
+                                        title="Trang trước"
                                     >
-                                        Trước
+                                        <FiChevronLeft />
                                     </button>
-                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
-                                        <button
-                                            key={pageNum}
-                                            type="button"
-                                            className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
-                                            onClick={() => setCurrentPage(pageNum)}
-                                        >
-                                            {pageNum}
-                                        </button>
-                                    ))}
+                                    {getPaginationRange().map((pageNum, idx) => {
+                                        if (pageNum === '...') {
+                                            return (
+                                                <span key={`dots-${idx}`} className="pagination-dots">
+                                                    ...
+                                                </span>
+                                            );
+                                        }
+                                        return (
+                                            <button
+                                                key={pageNum}
+                                                type="button"
+                                                className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                                                onClick={() => setCurrentPage(pageNum)}
+                                            >
+                                                {pageNum}
+                                            </button>
+                                        );
+                                    })}
                                     <button 
                                         type="button"
                                         className="pagination-btn" 
                                         onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                         disabled={currentPage === totalPages}
+                                        title="Trang sau"
                                     >
-                                        Sau
+                                        <FiChevronRight />
+                                    </button>
+                                    <button 
+                                        type="button"
+                                        className="pagination-btn" 
+                                        onClick={() => setCurrentPage(totalPages)}
+                                        disabled={currentPage === totalPages}
+                                        title="Trang cuối"
+                                    >
+                                        <FiChevronsRight />
                                     </button>
                                 </div>
                             </div>

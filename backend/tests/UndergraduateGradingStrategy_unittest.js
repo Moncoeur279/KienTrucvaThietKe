@@ -1,5 +1,5 @@
-const UndergraduateGradingStrategy = require("../../src/services/gradingStrategies/UndergraduateGradingStrategy");
-const GradingStrategyFactory = require("../../src/services/gradingStrategies/GradingStrategyFactory");
+const UndergraduateGradingStrategy = require("../src/services/gradingStrategies/UndergraduateGradingStrategy");
+const GradingStrategyFactory = require("../src/services/gradingStrategies/GradingStrategyFactory");
 
 describe("UNIT TEST: UndergraduateGradingStrategy (Chiến lược tính điểm Đại học)", () => {
     let strategy;

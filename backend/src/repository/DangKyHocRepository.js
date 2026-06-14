@@ -71,6 +71,13 @@ class DangKyHocRepository {
     }
 
     /**
+     * Tìm đợt đăng ký theo ID
+     */
+    async findDotById(id, transaction = null) {
+        return await db.DotDangKy.findByPk(id, { transaction });
+    }
+
+    /**
      * Lấy danh sách lớp HP có thể đăng ký (theo học kỳ/năm học, kèm MonHoc + GiangVien)
      */
     async getAvailableClasses(hocKy, namHoc) {

@@ -214,6 +214,10 @@
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 24px 24px;
+    display: flex;
+    flex-direction: column;
+    min-height: 660px;
+
 }
 
 .loading-text {
@@ -327,14 +331,14 @@
     font-weight: 600;
 }
 
-.slot-open {
+.admin-slot-full {
     background: #e8f5e9;
     color: #2e7d32;
 }
 
-.slot-full {
-    background: #ffebee;
-    color: #c62828;
+.admin-slot-open {
+    background: #fff3e0;
+    color: #e65100;
 }
 
 /* ===== Action Buttons ===== */
@@ -398,6 +402,46 @@
 .col-prereq {
     width: 220px;
     text-align: left !important;
+}
+
+.col-subject-code {
+    width: 90px;
+    text-align: center !important;
+}
+
+.col-subject-name {
+    width: 250px;
+    text-align: left !important;
+}
+
+.col-teacher-name {
+    width: 180px;
+    text-align: left !important;
+}
+
+.col-academic-year {
+    width: 100px;
+    text-align: center !important;
+}
+
+.col-schedule {
+    width: 120px;
+    text-align: center !important;
+}
+
+.col-class-size {
+    width: 80px;
+    text-align: center !important;
+}
+
+.col-lhp-code {
+    width: 120px;
+    text-align: center !important;
+}
+
+.col-cohort {
+    width: 90px;
+    text-align: center !important;
 }
 
 .action-btn {
@@ -1126,7 +1170,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 16px 0;
-    margin-top: 16px;
+    margin-top: auto;
     border-top: 1px solid #f0f0f0;
 }
 
@@ -1175,4 +1219,16 @@
     opacity: 0.5;
     cursor: not-allowed;
     background: #f1f5f9;
+}
+
+.pagination-dots {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    color: #94a3b8;
+    font-size: 14px;
+    font-weight: 600;
+    user-select: none;
 }

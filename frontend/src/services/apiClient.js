@@ -53,20 +53,26 @@ const request = async (endpoint, options = {}) => {
                 handleUnauthorized();
             }
             const data = await response.json().catch(() => ({}));
-            throw { status: 401, message: data.message || "Phiên đăng nhập đã hết hạn." };
+            const err = new Error(data.message || "Phiên đăng nhập đã hết hạn.");
+            err.status = 401;
+            throw err;
         }
 
         // Nếu 403 Forbidden
         if (response.status === 403) {
             const data = await response.json().catch(() => ({}));
-            throw { status: 403, message: data.message || "Bạn không có quyền truy cập." };
+            const err = new Error(data.message || "Bạn không có quyền truy cập.");
+            err.status = 403;
+            throw err;
         }
 
         return response;
     } catch (error) {
         // Nếu là lỗi network (không phải HTTP error)
         if (!error.status) {
-            throw { status: 0, message: "Không thể kết nối tới server." };
+            const err = new Error("Không thể kết nối tới server.");
+            err.status = 0;
+            throw err;
         }
         throw error;
     }

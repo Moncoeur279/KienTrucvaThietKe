@@ -16,6 +16,7 @@ class AuthController {
             }
 
             const result = await AuthService.login(tenTaiKhoan, matKhau);
+            console.log(`🔑 [ĐĂNG NHẬP THÀNH CÔNG] Tài khoản: "${tenTaiKhoan}" | Vai trò: "${result.userData?.vaiTro || 'N/A'}"`);
             return res.json(result);
         } catch (err) {
             console.error("Lỗi đăng nhập:", err.message || err);

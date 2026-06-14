@@ -9,11 +9,11 @@ jest.mock("../../src/repository/DangKyHocRepository", () => ({
     getRegisteredClasses: jest.fn(),
 }));
 
-const DangKyHocRepository = require("../../src/repository/DangKyHocRepository");
-const ClassExistsRule = require("../../src/services/registrationRules/ClassExistsRule");
-const AlreadyRegisteredRule = require("../../src/services/registrationRules/AlreadyRegisteredRule");
-const PrerequisitesRule = require("../../src/services/registrationRules/PrerequisitesRule");
-const ScheduleConflictRule = require("../../src/services/registrationRules/ScheduleConflictRule");
+const DangKyHocRepository = require("../src/repository/DangKyHocRepository");
+const ClassExistsRule = require("../src/services/registrationRules/ClassExistsRule");
+const AlreadyRegisteredRule = require("../src/services/registrationRules/AlreadyRegisteredRule");
+const PrerequisitesRule = require("../src/services/registrationRules/PrerequisitesRule");
+const ScheduleConflictRule = require("../src/services/registrationRules/ScheduleConflictRule");
 
 beforeEach(() => {
     jest.clearAllMocks();

@@ -19,6 +19,15 @@ class DangKyHocController {
         }
     }
 
+    async getCohorts(req, res) {
+        try {
+            const cohorts = await DangKyHocService.getCohorts();
+            return res.json({ cohorts });
+        } catch (err) {
+            return res.status(500).json({ message: "Lỗi server." });
+        }
+    }
+
     async createDot(req, res) {
         try {
             const dot = await DangKyHocService.createDot(req.body);
@@ -29,6 +38,7 @@ class DangKyHocController {
                 "DotDangKy",
                 `Tạo đợt đăng ký Học kỳ ${dot.hocKy} - Năm học ${dot.namHoc}`
             );
+            console.log(`📅 [TẠO ĐỢT ĐĂNG KÝ] HK${dot.hocKy} (${dot.namHoc}) | Khóa: "${dot.khoaHoc}" bởi Admin ID: ${req.user.id}`);
             return res.status(201).json({ message: "Tạo đợt đăng ký thành công.", dot });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -101,6 +111,7 @@ class DangKyHocController {
             }
             if (!mssv || !maLopHP) return res.status(400).json({ message: "Thiếu thông tin." });
             const result = await DangKyHocService.register(mssv, maLopHP);
+            console.log(`✍️ [ĐĂNG KÝ HỌC] SV: "${mssv}" đăng ký lớp: "${maLopHP}" thành công`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -115,6 +126,7 @@ class DangKyHocController {
             }
             if (!mssv || !maLopHP) return res.status(400).json({ message: "Thiếu thông tin." });
             const result = await DangKyHocService.unregister(mssv, maLopHP);
+            console.log(`❌ [HỦY ĐĂNG KÝ HỌC] SV: "${mssv}" hủy đăng ký lớp: "${maLopHP}" thành công`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });

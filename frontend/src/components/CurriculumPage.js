@@ -12,7 +12,6 @@ export default function CurriculumPage() {
     const [loadingDetail, setLoadingDetail] = useState(false);
     
     const [selectedNganh, setSelectedNganh] = useState("CNTT");
-    const [selectedKhoa, setSelectedKhoa] = useState("");
 
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newNganh, setNewNganh] = useState("CNTT");
@@ -38,11 +37,9 @@ export default function CurriculumPage() {
                 if (matching) {
                     setSelectedProgram(matching);
                     setSelectedNganh(matching.maNganh);
-                    setSelectedKhoa(matching.khoaApDung);
                 } else if (list.length > 0) {
                     setSelectedProgram(list[0]);
                     setSelectedNganh(list[0].maNganh);
-                    setSelectedKhoa(list[0].khoaApDung);
                 }
             }
         } catch (err) {
@@ -99,7 +96,6 @@ export default function CurriculumPage() {
         if (prog) {
             setSelectedProgram(prog);
             setSelectedNganh(prog.maNganh);
-            setSelectedKhoa(prog.khoaApDung);
         }
     };
 

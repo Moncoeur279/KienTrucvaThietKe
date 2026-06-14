@@ -1,0 +1,1013 @@
+{
+  "info": {
+    "name": "QLDT - Kiểm thử Integration API",
+    "description": "Collection kiểm thử tích hợp (Integration Testing) toàn bộ endpoint API backend.\n\nYêu cầu:\n1. Chạy backend: npm start (port 3030)\n2. Seed dữ liệu: node src/seed.js --confirm-reset\n3. Chạy theo thứ tự từ nhóm 0 trở đi — token và ID được tự động lưu vào biến collection\n4. Có thể chạy toàn bộ bằng Collection Runner",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",            "value": "http://localhost:3030/api", "type": "string" },
+    { "key": "adminToken",         "value": "", "type": "string" },
+    { "key": "studentToken",       "value": "", "type": "string" },
+    { "key": "student2Token",      "value": "", "type": "string" },
+    { "key": "teacherToken",       "value": "", "type": "string" },
+    { "key": "maLopHP_teacher",    "value": "", "type": "string" },
+    { "key": "maLopHP_dangky",     "value": "LHP231ATT142101", "type": "string" },
+    { "key": "createdMaMH",        "value": "", "type": "string" },
+    { "key": "createdDotId",       "value": "", "type": "string" },
+    { "key": "createdAccountId",   "value": "", "type": "string" },
+    { "key": "createdCtdtId",      "value": "", "type": "string" },
+    { "key": "lophp_new",          "value": "", "type": "string" },
+    { "key": "lophp_namhoc",       "value": "", "type": "string" },
+    { "key": "lophp_phong",        "value": "", "type": "string" },
+    { "key": "acc_user",           "value": "", "type": "string" },
+    { "key": "acc_mssv",           "value": "", "type": "string" },
+    { "key": "ctdt_khoa",          "value": "", "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "0. Auth - Đăng nhập & lưu token",
+      "item": [
+        {
+          "name": "[T01] Login Admin thành công → 200 + lưu adminToken",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Có token', () => pm.expect(j).to.have.property('token'));",
+            "pm.test('Vai trò Admin', () => pm.expect(j.user.vaiTro).to.eql('Admin'));",
+            "if (j.token) pm.collectionVariables.set('adminToken', j.token);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"admin\",\n  \"matKhau\": \"admin123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        },
+        {
+          "name": "[T02] Login Sinh viên SV001 → 200 + lưu studentToken",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Có token', () => pm.expect(j).to.have.property('token'));",
+            "pm.test('Vai trò SinhVien', () => pm.expect(j.user.vaiTro).to.eql('SinhVien'));",
+            "if (j.token) pm.collectionVariables.set('studentToken', j.token);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"sv001\",\n  \"matKhau\": \"123456\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        },
+        {
+          "name": "[T03] Login Sinh viên SV041 → 200 + lưu student2Token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "if (j.token) pm.collectionVariables.set('student2Token', j.token);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"sv041\",\n  \"matKhau\": \"123456\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        },
+        {
+          "name": "[T04] Login Giảng viên GV007 → 200 + lưu teacherToken",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Vai trò GiangVien', () => pm.expect(j.user.vaiTro).to.eql('GiangVien'));",
+            "if (j.token) pm.collectionVariables.set('teacherToken', j.token);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"gv007\",\n  \"matKhau\": \"123456\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        },
+        {
+          "name": "[T05] Login sai mật khẩu → 401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 401', () => pm.response.to.have.status(401));",
+            "pm.test('Có message lỗi', () => pm.expect(pm.response.json()).to.have.property('message'));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"admin\",\n  \"matKhau\": \"satmatkhau\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        },
+        {
+          "name": "[T06] Login thiếu mật khẩu → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC1. Xác thực & Phân quyền",
+      "item": [
+        {
+          "name": "[T07] GET /auth/me - SV xem thông tin bản thân → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Trả về đúng mssv SV001', () => pm.expect(j.user.mssv).to.eql('SV001'));",
+            "pm.test('Có vaiTro SinhVien', () => pm.expect(j.user.vaiTro).to.eql('SinhVien'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth","me"] }
+          }
+        },
+        {
+          "name": "[T08] GET /auth/me - Không có token → 401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 401', () => pm.response.to.have.status(401));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth","me"] }
+          }
+        },
+        {
+          "name": "[T09] GET /admin/accounts - SV truy cập Admin API → 403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 403', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/accounts", "host": ["{{baseUrl}}"], "path": ["admin","accounts"] }
+          }
+        },
+        {
+          "name": "[T10] GET /admin/accounts - Admin xem danh sách tài khoản → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('accounts là mảng', () => pm.expect(pm.response.json().accounts).to.be.an('array'));",
+            "pm.test('Có ít nhất 1 tài khoản', () => pm.expect(pm.response.json().accounts.length).to.be.above(0));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/accounts", "host": ["{{baseUrl}}"], "path": ["admin","accounts"] }
+          }
+        },
+        {
+          "name": "[T11] GET /auth/dashboard - Admin xem thống kê → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/dashboard", "host": ["{{baseUrl}}"], "path": ["auth","dashboard"] }
+          }
+        },
+        {
+          "name": "[T12] GET /auth/dashboard - SV truy cập → 403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 403', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/dashboard", "host": ["{{baseUrl}}"], "path": ["auth","dashboard"] }
+          }
+        },
+        {
+          "name": "[T13] PUT /auth/change-password - Thiếu newPassword → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"oldPassword\": \"123456\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/change-password", "host": ["{{baseUrl}}"], "path": ["auth","change-password"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC2. Giảng viên - Quản lý lớp & Nhập điểm",
+      "item": [
+        {
+          "name": "[T14] GET /teacher/my-classes - GV xem danh sách lớp → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('classes là mảng', () => pm.expect(j.classes).to.be.an('array'));",
+            "pm.test('GV007 có lớp', () => pm.expect(j.classes.length).to.be.above(0));",
+            "if (j.classes && j.classes.length > 0) pm.collectionVariables.set('maLopHP_teacher', j.classes[0].maLopHP);"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": { "raw": "{{baseUrl}}/teacher/my-classes", "host": ["{{baseUrl}}"], "path": ["teacher","my-classes"] }
+          }
+        },
+        {
+          "name": "[T15] GET /teacher/class/:maLopHP/students - GV xem SV trong lớp → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('students là mảng', () => pm.expect(pm.response.json().students).to.be.an('array'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": { "raw": "{{baseUrl}}/teacher/class/{{maLopHP_teacher}}/students", "host": ["{{baseUrl}}"], "path": ["teacher","class","{{maLopHP_teacher}}","students"] }
+          }
+        },
+        {
+          "name": "[T16] PUT scores - Nhập điểm hợp lệ → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{teacherToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"scores\": [\n    { \"mssv\": \"SV001\", \"diemCC\": 9.0, \"diemGK\": 8.5, \"diemCK\": 7.0 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/teacher/class/{{maLopHP_teacher}}/scores", "host": ["{{baseUrl}}"], "path": ["teacher","class","{{maLopHP_teacher}}","scores"] }
+          }
+        },
+        {
+          "name": "[T17] PUT scores - Điểm > 10 → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (điểm không hợp lệ)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{teacherToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"scores\": [\n    { \"mssv\": \"SV001\", \"diemCC\": 11.0, \"diemGK\": 8.0, \"diemCK\": 7.0 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/teacher/class/{{maLopHP_teacher}}/scores", "host": ["{{baseUrl}}"], "path": ["teacher","class","{{maLopHP_teacher}}","scores"] }
+          }
+        },
+        {
+          "name": "[T18] PUT scores - SV cố sửa điểm → 403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 403 (bảo mật phân quyền)', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"scores\": [\n    { \"mssv\": \"SV001\", \"diemCC\": 10.0 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/teacher/class/{{maLopHP_teacher}}/scores", "host": ["{{baseUrl}}"], "path": ["teacher","class","{{maLopHP_teacher}}","scores"] }
+          }
+        },
+        {
+          "name": "[T19] PUT /teacher/class/:maLopHP/publish - Công bố điểm → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": { "raw": "{{baseUrl}}/teacher/class/{{maLopHP_teacher}}/publish", "host": ["{{baseUrl}}"], "path": ["teacher","class","{{maLopHP_teacher}}","publish"] }
+          }
+        },
+        {
+          "name": "[T20] PUT /teacher/class/:maLopHP/unpublish - Hủy công bố → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": { "raw": "{{baseUrl}}/teacher/class/{{maLopHP_teacher}}/unpublish", "host": ["{{baseUrl}}"], "path": ["teacher","class","{{maLopHP_teacher}}","unpublish"] }
+          }
+        },
+        {
+          "name": "[T21] GET /teacher/subject/:maMH/tyle - Xem tỷ lệ điểm → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": { "raw": "{{baseUrl}}/teacher/subject/INT1101/tyle", "host": ["{{baseUrl}}"], "path": ["teacher","subject","INT1101","tyle"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC3. Sinh viên - Xem điểm & Chương trình đào tạo",
+      "item": [
+        {
+          "name": "[T22] GET /student/:mssv/scores - SV xem điểm của chính mình → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('scores là mảng', () => pm.expect(j.scores).to.be.an('array'));",
+            "pm.test('mssv đúng', () => pm.expect(j.mssv).to.eql('SV001'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": { "raw": "{{baseUrl}}/student/SV001/scores", "host": ["{{baseUrl}}"], "path": ["student","SV001","scores"] }
+          }
+        },
+        {
+          "name": "[T23] GET /student/:mssv/scores - SV041 xem điểm SV001 → 403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 403 (bảo mật - không xem điểm SV khác)', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student2Token}}" }],
+            "url": { "raw": "{{baseUrl}}/student/SV001/scores", "host": ["{{baseUrl}}"], "path": ["student","SV001","scores"] }
+          }
+        },
+        {
+          "name": "[T24] GET /student/curriculum - SV xem CTĐT → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có subjects', () => pm.expect(pm.response.json()).to.have.property('subjects'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": { "raw": "{{baseUrl}}/student/curriculum", "host": ["{{baseUrl}}"], "path": ["student","curriculum"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC4. Đăng ký học phần",
+      "item": [
+        {
+          "name": "[T25] GET /dangkyhoc/dot/active - Xem đợt đăng ký đang mở → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có dot trong response', () => pm.expect(pm.response.json()).to.have.property('dot'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/dot/active", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","dot","active"] }
+          }
+        },
+        {
+          "name": "[T26] GET /dangkyhoc/classes - Xem danh sách lớp có thể ĐK → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có classes', () => pm.expect(pm.response.json()).to.have.property('classes'));",
+            "pm.test('classes là mảng', () => pm.expect(pm.response.json().classes).to.be.an('array'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/dangkyhoc/classes?hocKy=1&namHoc=2026-2027",
+              "host": ["{{baseUrl}}"],
+              "path": ["dangkyhoc","classes"],
+              "query": [{ "key": "hocKy", "value": "1" }, { "key": "namHoc", "value": "2026-2027" }]
+            }
+          }
+        },
+        {
+          "name": "[T27] GET /dangkyhoc/classes - Thiếu query params → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (thiếu hocKy/namHoc)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/classes", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","classes"] }
+          }
+        },
+        {
+          "name": "[T28] POST /dangkyhoc/register - Đăng ký lớp học phần thành công → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200 (đăng ký thành công)', () => pm.response.to.have.status(200));",
+            "pm.test('Có message thành công', () => pm.expect(pm.response.json()).to.have.property('message'));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"mssv\": \"SV001\",\n  \"maLopHP\": \"{{maLopHP_dangky}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/register", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","register"] }
+          }
+        },
+        {
+          "name": "[T29] POST /dangkyhoc/register - Đăng ký lần 2 cùng lớp → 400 (đã ĐK)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (đã đăng ký trước đó)', () => pm.response.to.have.status(400));",
+            "pm.test('Có message lỗi', () => pm.expect(pm.response.json()).to.have.property('message'));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"mssv\": \"SV001\",\n  \"maLopHP\": \"{{maLopHP_dangky}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/register", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","register"] }
+          }
+        },
+        {
+          "name": "[T30] POST /dangkyhoc/register - SV041 đăng ký thay SV001 → 403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 403 (không được ĐK cho SV khác)', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{student2Token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"mssv\": \"SV001\",\n  \"maLopHP\": \"{{maLopHP_dangky}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/register", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","register"] }
+          }
+        },
+        {
+          "name": "[T31] GET /dangkyhoc/registered/:mssv - SV xem ĐK của mình → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có registered', () => pm.expect(pm.response.json()).to.have.property('registered'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/dangkyhoc/registered/SV001?hocKy=1&namHoc=2026-2027",
+              "host": ["{{baseUrl}}"],
+              "path": ["dangkyhoc","registered","SV001"],
+              "query": [{ "key": "hocKy", "value": "1" }, { "key": "namHoc", "value": "2026-2027" }]
+            }
+          }
+        },
+        {
+          "name": "[T32] GET /dangkyhoc/registered/:mssv - SV041 xem ĐK của SV001 → 403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 403 (bảo mật - không xem ĐK của SV khác)', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student2Token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/dangkyhoc/registered/SV001?hocKy=1&namHoc=2026-2027",
+              "host": ["{{baseUrl}}"],
+              "path": ["dangkyhoc","registered","SV001"],
+              "query": [{ "key": "hocKy", "value": "1" }, { "key": "namHoc", "value": "2026-2027" }]
+            }
+          }
+        },
+        {
+          "name": "[T33] DELETE /dangkyhoc/unregister - Hủy đăng ký thành công → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200 (hủy thành công)', () => pm.response.to.have.status(200));",
+            "pm.test('Có message', () => pm.expect(pm.response.json()).to.have.property('message'));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"mssv\": \"SV001\",\n  \"maLopHP\": \"{{maLopHP_dangky}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/unregister", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","unregister"] }
+          }
+        },
+        {
+          "name": "[T34] DELETE /dangkyhoc/unregister - Hủy lớp chưa ĐK → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (chưa đăng ký lớp này)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"mssv\": \"SV001\",\n  \"maLopHP\": \"{{maLopHP_dangky}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/unregister", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","unregister"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC5. Admin - Quản lý Đợt đăng ký",
+      "item": [
+        {
+          "name": "[T35] GET /dangkyhoc/dot - Admin xem tất cả đợt → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có dots', () => pm.expect(pm.response.json()).to.have.property('dots'));",
+            "pm.test('dots là mảng', () => pm.expect(pm.response.json().dots).to.be.an('array'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/dot", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","dot"] }
+          }
+        },
+        {
+          "name": "[T36] POST /dangkyhoc/dot - Admin tạo đợt mới → 201 + lưu createdDotId",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('namHoc đúng', () => pm.expect(j.dot.namHoc).to.eql('2026-2027'));",
+            "pm.test('hocKy đúng', () => pm.expect(j.dot.hocKy).to.eql(2));",
+            "if (j.dot && j.dot.id) pm.collectionVariables.set('createdDotId', j.dot.id);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"hocKy\": 2,\n  \"namHoc\": \"2026-2027\",\n  \"khoaHoc\": \"2025\",\n  \"ngayBatDau\": \"2026-10-01\",\n  \"ngayKetThuc\": \"2026-10-30\",\n  \"soTinChiToiDa\": 25\n}" },
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/dot", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","dot"] }
+          }
+        },
+        {
+          "name": "[T37] POST /dangkyhoc/dot - Thiếu thông tin bắt buộc → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (thiếu thông tin)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"hocKy\": 1\n}" },
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/dot", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","dot"] }
+          }
+        },
+        {
+          "name": "[T38] DELETE /dangkyhoc/dot/:id - Xóa đợt vừa tạo → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200 (xóa thành công)', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dangkyhoc/dot/{{createdDotId}}", "host": ["{{baseUrl}}"], "path": ["dangkyhoc","dot","{{createdDotId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC6. Admin - Quản lý Lớp học phần",
+      "item": [
+        {
+          "name": "[T39] GET /admin/lophp - Xem danh sách lớp HP → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('lopHPs là mảng', () => pm.expect(pm.response.json().lopHPs).to.be.an('array'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/lophp", "host": ["{{baseUrl}}"], "path": ["admin","lophp"] }
+          }
+        },
+        {
+          "name": "[T40] POST /admin/lophp - Tạo lớp HP mới → 201 + lưu lophp_new",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "var r = Math.floor(Math.random()*9000+1000);",
+              "pm.collectionVariables.set('lophp_new', 'LHP271INT1' + r);",
+              "pm.collectionVariables.set('lophp_namhoc', '2027-2028');",
+              "pm.collectionVariables.set('lophp_phong', 'A2-' + Math.floor(Math.random()*800+100));"
+            ]}},
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('Trả về đúng maLopHP', () => pm.expect(pm.response.json().lopHP.maLopHP).to.eql(pm.collectionVariables.get('lophp_new')));"
+            ]}}
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maLopHP\": \"{{lophp_new}}\",\n  \"maMH\": \"INT1101\",\n  \"maGV\": \"GV007\",\n  \"hocKy\": 1,\n  \"namHoc\": \"{{lophp_namhoc}}\",\n  \"phongHoc\": \"{{lophp_phong}}\",\n  \"thu\": 2,\n  \"tietBatDau\": 1,\n  \"tietKetThuc\": 4,\n  \"siSoToiDa\": 60\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/lophp", "host": ["{{baseUrl}}"], "path": ["admin","lophp"] }
+          }
+        },
+        {
+          "name": "[T41] POST /admin/lophp - Trùng mã lớp → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (trùng mã lớp)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maLopHP\": \"{{lophp_new}}\",\n  \"maMH\": \"INT1101\",\n  \"maGV\": \"GV007\",\n  \"hocKy\": 1,\n  \"namHoc\": \"{{lophp_namhoc}}\",\n  \"phongHoc\": \"{{lophp_phong}}\",\n  \"thu\": 3,\n  \"tietBatDau\": 6,\n  \"tietKetThuc\": 9,\n  \"siSoToiDa\": 60\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/lophp", "host": ["{{baseUrl}}"], "path": ["admin","lophp"] }
+          }
+        },
+        {
+          "name": "[T42] PUT /admin/lophp/:maLopHP - Cập nhật sĩ số → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"siSoToiDa\": 80\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/lophp/{{lophp_new}}", "host": ["{{baseUrl}}"], "path": ["admin","lophp","{{lophp_new}}"] }
+          }
+        },
+        {
+          "name": "[T43] GET /admin/lophp/:maLopHP/sinhvien - Xem DS SV trong lớp → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có students', () => pm.expect(pm.response.json()).to.have.property('students'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/lophp/{{lophp_new}}/sinhvien", "host": ["{{baseUrl}}"], "path": ["admin","lophp","{{lophp_new}}","sinhvien"] }
+          }
+        },
+        {
+          "name": "[T43_cleanup] DELETE /admin/lophp/:maLopHP - Dọn dẹp lớp HP test → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200 (xóa thành công)', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/lophp/{{lophp_new}}", "host": ["{{baseUrl}}"], "path": ["admin","lophp","{{lophp_new}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC7. Admin - Quản lý Môn học",
+      "item": [
+        {
+          "name": "[T44] GET /admin/monhoc - Xem danh sách môn học → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/monhoc", "host": ["{{baseUrl}}"], "path": ["admin","monhoc"] }
+          }
+        },
+        {
+          "name": "[T45] POST /admin/monhoc - Tạo môn học mới → 201 + lưu createdMaMH",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "var r = Math.floor(Math.random()*9000+1000);",
+              "pm.collectionVariables.set('createdMaMH', 'INT9' + r);"
+            ]}},
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('Trả về đúng maMH', () => pm.expect(pm.response.json().monHoc.maMH).to.eql(pm.collectionVariables.get('createdMaMH')));"
+            ]}}
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maMH\": \"{{createdMaMH}}\",\n  \"tenMH\": \"Kiểm thử tích hợp phần mềm\",\n  \"soTinChi\": 3,\n  \"tyLeCC\": 0.1,\n  \"tyLeGK\": 0.3,\n  \"tyLeCK\": 0.6,\n  \"maNganh\": \"CNTT\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/monhoc", "host": ["{{baseUrl}}"], "path": ["admin","monhoc"] }
+          }
+        },
+        {
+          "name": "[T46] POST /admin/monhoc - Trùng mã môn → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (trùng mã môn học)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maMH\": \"{{createdMaMH}}\",\n  \"tenMH\": \"Trùng lặp\",\n  \"soTinChi\": 3\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/monhoc", "host": ["{{baseUrl}}"], "path": ["admin","monhoc"] }
+          }
+        },
+        {
+          "name": "[T47] POST /admin/monhoc/:maMH/tienquyet - Gán môn tiên quyết → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maMHTienQuyet\": \"INT1101\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/monhoc/{{createdMaMH}}/tienquyet", "host": ["{{baseUrl}}"], "path": ["admin","monhoc","{{createdMaMH}}","tienquyet"] }
+          }
+        },
+        {
+          "name": "[T48] DELETE /admin/monhoc/BAS1301 - Xóa môn có ràng buộc → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (bị ràng buộc, không thể xóa)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/monhoc/BAS1301", "host": ["{{baseUrl}}"], "path": ["admin","monhoc","BAS1301"] }
+          }
+        },
+        {
+          "name": "[T49] DELETE /admin/monhoc/:maMH - Xóa môn vừa tạo → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200 (xóa thành công)', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/monhoc/{{createdMaMH}}", "host": ["{{baseUrl}}"], "path": ["admin","monhoc","{{createdMaMH}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC8. Admin - Quản lý Tài khoản",
+      "item": [
+        {
+          "name": "[T50] POST /admin/accounts - Tạo tài khoản SV → 201 + lưu createdAccountId",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "var r = Math.floor(Math.random()*900000+100000);",
+              "pm.collectionVariables.set('acc_user', 'svtest' + r);",
+              "pm.collectionVariables.set('acc_mssv', 'SVT' + r);"
+            ]}},
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.test('account có id', () => pm.expect(j.account).to.have.property('id'));",
+              "pm.test('vaiTro đúng', () => pm.expect(j.account.vaiTro).to.eql('SinhVien'));",
+              "if (j.account && j.account.id) pm.collectionVariables.set('createdAccountId', j.account.id);"
+            ]}}
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"{{acc_user}}\",\n  \"matKhau\": \"123456\",\n  \"vaiTro\": \"SinhVien\",\n  \"sinhVien\": {\n    \"mssv\": \"{{acc_mssv}}\",\n    \"hoTen\": \"Nguyen Van Test\",\n    \"lop\": \"CNTT-Test\",\n    \"khoaHoc\": \"2023\",\n    \"maNganh\": \"CNTT\"\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/accounts", "host": ["{{baseUrl}}"], "path": ["admin","accounts"] }
+          }
+        },
+        {
+          "name": "[T51] POST /admin/accounts - Vai trò không hợp lệ → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (vai trò không hợp lệ)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"tk_vaitro_loi\",\n  \"matKhau\": \"123456\",\n  \"vaiTro\": \"SieuNhan\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/accounts", "host": ["{{baseUrl}}"], "path": ["admin","accounts"] }
+          }
+        },
+        {
+          "name": "[T52] POST /admin/accounts - Thiếu maNganh khi tạo SV → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (thiếu maNganh)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"sv_thieu_nganh\",\n  \"matKhau\": \"123456\",\n  \"vaiTro\": \"SinhVien\",\n  \"sinhVien\": {\n    \"mssv\": \"SVX999\",\n    \"hoTen\": \"Thieu Nganh\"\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/accounts", "host": ["{{baseUrl}}"], "path": ["admin","accounts"] }
+          }
+        },
+        {
+          "name": "[T53] PUT /admin/accounts/:id - Cập nhật họ tên → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sinhVien\": {\n    \"hoTen\": \"Nguyen Van Test (Cap Nhat)\",\n    \"lop\": \"CNTT-Test2\",\n    \"khoaHoc\": \"2023\"\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/accounts/{{createdAccountId}}", "host": ["{{baseUrl}}"], "path": ["admin","accounts","{{createdAccountId}}"] }
+          }
+        },
+        {
+          "name": "[T54] PUT /admin/accounts/:id - ID không tồn tại → 404",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 404 (không tìm thấy)', () => pm.response.to.have.status(404));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"tenTaiKhoan\": \"khong_ton_tai\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/accounts/999999", "host": ["{{baseUrl}}"], "path": ["admin","accounts","999999"] }
+          }
+        },
+        {
+          "name": "[T55] PUT /admin/accounts/:id/status - Khóa/Mở khóa tài khoản → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Trả về trangThai mới', () => pm.expect(j.account).to.have.property('trangThai'));",
+            "pm.test('trangThai hợp lệ', () => pm.expect(j.account.trangThai).to.be.oneOf(['HoatDong','BiKhoa']));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/accounts/{{createdAccountId}}/status", "host": ["{{baseUrl}}"], "path": ["admin","accounts","{{createdAccountId}}","status"] }
+          }
+        },
+        {
+          "name": "[T56] PUT /admin/accounts/:id/reset-password - Reset mật khẩu → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có message thành công', () => pm.expect(pm.response.json()).to.have.property('message'));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"newPassword\": \"matkhaumoi123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/accounts/{{createdAccountId}}/reset-password", "host": ["{{baseUrl}}"], "path": ["admin","accounts","{{createdAccountId}}","reset-password"] }
+          }
+        },
+        {
+          "name": "[T56_cleanup] DELETE /admin/accounts/:id - Dọn dẹp tài khoản test \u2192 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200 (x\u00f3a t\u00e0i kho\u1ea3n th\u00e0nh c\u00f4ng)', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/accounts/{{createdAccountId}}", "host": ["{{baseUrl}}"], "path": ["admin","accounts","{{createdAccountId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "UC9. Admin - Chương trình đào tạo (CTĐT)",
+      "item": [
+        {
+          "name": "[T57] GET /admin/ctdt - Xem danh sách CTĐT → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/ctdt", "host": ["{{baseUrl}}"], "path": ["admin","ctdt"] }
+          }
+        },
+        {
+          "name": "[T58] POST /admin/ctdt - Tạo CTĐT mới → 201 + lưu createdCtdtId",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "var year = 2060 + Math.floor(Math.random()*30);",
+              "pm.collectionVariables.set('ctdt_khoa', year.toString());"
+            ]}},
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.test('khoaApDung đúng', () => pm.expect(j.ctdt.khoaApDung).to.eql(pm.collectionVariables.get('ctdt_khoa')));",
+              "if (j.ctdt && j.ctdt.id) pm.collectionVariables.set('createdCtdtId', j.ctdt.id);"
+            ]}}
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maNganh\": \"CNTT\",\n  \"khoaApDung\": \"{{ctdt_khoa}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/ctdt", "host": ["{{baseUrl}}"], "path": ["admin","ctdt"] }
+          }
+        },
+        {
+          "name": "[T59] POST /admin/ctdt - Thiếu maNganh → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 400 (thiếu thông tin)', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"khoaApDung\": \"2099\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/ctdt", "host": ["{{baseUrl}}"], "path": ["admin","ctdt"] }
+          }
+        },
+        {
+          "name": "[T60] GET /admin/ctdt/:id - Xem chi tiết CTĐT → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Có subjects', () => pm.expect(pm.response.json()).to.have.property('subjects'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/ctdt/{{createdCtdtId}}", "host": ["{{baseUrl}}"], "path": ["admin","ctdt","{{createdCtdtId}}"] }
+          }
+        },
+        {
+          "name": "[T61] POST /admin/ctdt/:id/monhoc - Thêm môn vào CTĐT → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maMH\": \"INT1101\",\n  \"hocKyGoiY\": 1\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/ctdt/{{createdCtdtId}}/monhoc", "host": ["{{baseUrl}}"], "path": ["admin","ctdt","{{createdCtdtId}}","monhoc"] }
+          }
+        },
+        {
+          "name": "[T62] DELETE /admin/ctdt/:id/monhoc/:maMH - Gỡ môn khỏi CTĐT → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/ctdt/{{createdCtdtId}}/monhoc/INT1101", "host": ["{{baseUrl}}"], "path": ["admin","ctdt","{{createdCtdtId}}","monhoc","INT1101"] }
+          }
+        },
+        {
+          "name": "[T63] DELETE /admin/ctdt/:id - Xóa CTĐT vừa tạo → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/ctdt/{{createdCtdtId}}", "host": ["{{baseUrl}}"], "path": ["admin","ctdt","{{createdCtdtId}}"] }
+          }
+        }
+      ]
+    }
+
+  ]
+}

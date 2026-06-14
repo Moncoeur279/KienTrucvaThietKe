@@ -73,6 +73,7 @@ class TeacherController {
             const { scores } = req.body;
             if (!scores || !Array.isArray(scores)) return res.status(400).json({ message: "Dữ liệu điểm không hợp lệ." });
             const result = await TeacherService.updateScores(req.params.maLopHP, maGV, scores);
+            console.log(`📝 [CẬP NHẬT ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -91,6 +92,7 @@ class TeacherController {
                 "LopHP",
                 `Giảng viên ${maGV} công bố điểm lớp học phần "${req.params.maLopHP}"`
             );
+            console.log(`📣 [CÔNG BỐ ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -109,6 +111,7 @@ class TeacherController {
                 "LopHP",
                 `Giảng viên ${maGV} hủy công bố điểm lớp học phần "${req.params.maLopHP}"`
             );
+            console.log(`🔕 [HỦY CÔNG BỐ ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });

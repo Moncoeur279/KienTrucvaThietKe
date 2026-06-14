@@ -357,6 +357,7 @@ async function seed() {
         const dataLopHP = [];
         const dataDangKy = [];
         const dataDiem = [];
+        const lopEnrollmentCount = {};
 
         for (const sv of dsSinhVien) {
             const nganh = sv.maNganh;
@@ -383,10 +384,23 @@ async function seed() {
 
                 const cacMonHocTrongKy = loTrinhMonHoc[nganh][hk] || [];
 
+                const maxCapacity = 40;
                 for (const maMH of cacMonHocTrongKy) {
-                    // Công thức tạo mã lớp: LHP + năm học viết tắt + học kỳ hệ thống + mã môn + STT
                     const namVietTat = String(namBatDauHocKy).slice(-2);
-                    const maLopHP = `LHP${namVietTat}${hocKyHeThong}${maMH}01`;
+                    
+                    let index = 1;
+                    let maLopHP;
+                    while (true) {
+                        const idxStr = String(index).padStart(2, '0');
+                        const tempMaLop = `LHP${namVietTat}${hocKyHeThong}${maMH}${idxStr}`;
+                        const currentEnrollment = lopEnrollmentCount[tempMaLop] || 0;
+                        if (currentEnrollment < maxCapacity) {
+                            maLopHP = tempMaLop;
+                            break;
+                        }
+                        index++;
+                    }
+                    lopEnrollmentCount[maLopHP] = (lopEnrollmentCount[maLopHP] || 0) + 1;
 
                     // 💥 ĐÂY LÀ NƠI PHÂN CÔNG GIẢNG VIÊN KHỚP NHAU:
                     // Tra cứu trực tiếp mã GV phụ trách từ `banDoChuyenMonGV` đã quét ở bước trên!
@@ -410,7 +424,7 @@ async function seed() {
                             thu: Math.floor(Math.random() * 5) + 2,
                             tietBatDau: Math.random() > 0.5 ? 1 : 6,
                             tietKetThuc: Math.random() > 0.5 ? 4 : 9,
-                            siSoToiDa: 80,
+                            siSoToiDa: maxCapacity,
                             siSoHienTai: 0
                         });
                         bxhLopHP[maLopHP] = true;
@@ -513,6 +527,11 @@ async function seed() {
             SET siSoHienTai = (
                 SELECT COUNT(*) FROM DangKyHoc WHERE DangKyHoc.maLopHP = LopHP.maLopHP
             )
+        `);
+        // Đảm bảo sĩ số tối đa lớn hơn sĩ số hiện tại để có thể đăng ký thử nghiệm
+        await sequelize.query(`
+            UPDATE LopHP
+            SET siSoToiDa = CASE WHEN siSoToiDa <= siSoHienTai THEN siSoHienTai + 20 ELSE siSoToiDa END
         `);
        
         // Đợt đăng ký tín chỉ kỳ hiện tại

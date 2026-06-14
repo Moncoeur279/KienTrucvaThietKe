@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Header from "./Header";
 import apiClient from "../services/apiClient";
-import { FiPlus, FiEdit2, FiX, FiSearch, FiFilter, FiCalendar, FiInfo, FiClock, FiArrowLeft } from "react-icons/fi";
+import usePagePersist from "../hooks/usePagePersist";
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiSearch, FiFilter, FiCalendar, FiInfo, FiClock, FiArrowLeft, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
 
@@ -80,6 +81,22 @@ export default function LopHPPage() {
     const [searchTerm, setSearchTerm] = useState("");
     const [filterHK, setFilterHK] = useState("");
     const [filterNH, setFilterNH] = useState("");
+    const [namHocOptions, setNamHocOptions] = useState([]);
+
+    const itemsPerPage = 10;
+    const { currentPage, setCurrentPage } = usePagePersist("adminLopHP", !loading);
+    const firstFilterRun = useRef(true);
+
+    const filtered = lopHPs.filter(c =>
+        (c.maLopHP || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (c.tenMH || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (c.giangVien || "").toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filtered.length / itemsPerPage);
 
     const [showModal, setShowModal] = useState(false);
     const [showGridModal, setShowGridModal] = useState(false);
@@ -166,22 +183,39 @@ export default function LopHPPage() {
 
     const fetchDropdowns = useCallback(async () => {
         try {
-            const [gvRes, mhRes, semRes] = await Promise.all([
+            const [gvRes, mhRes, semRes, lopRes] = await Promise.all([
                 apiClient.get("/api/admin/giangvien"),
                 apiClient.get("/api/admin/monhoc-list"),
-                apiClient.get("/api/admin/ctdt/subject-semesters")
+                apiClient.get("/api/admin/ctdt/subject-semesters"),
+                apiClient.get("/api/admin/lophp")
             ]);
             const gvData = await gvRes.json();
             const mhData = await mhRes.json();
             const semData = await semRes.json();
+            const lopData = await lopRes.json();
             setGiangViens(gvData.giangViens || []);
             setMonHocs(mhData.monHocs || []);
             setSubjectSemesters(semData.semesters || {});
+            
+            const allLops = lopData.lopHPs || [];
+            const uniqueYears = [...new Set(allLops.map(c => c.namHoc).filter(Boolean))].sort().reverse();
+            setNamHocOptions(uniqueYears);
         } catch (err) { console.error(err); }
     }, []);
 
     useEffect(() => { fetchData(); }, [fetchData]);
     useEffect(() => { fetchDropdowns(); }, [fetchDropdowns]);
+
+    useEffect(() => {
+        if (firstFilterRun.current) { firstFilterRun.current = false; return; }
+        setCurrentPage(1);
+    }, [searchTerm, filterHK, filterNH, setCurrentPage]);
+
+    useEffect(() => {
+        if (totalPages > 0 && currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [totalPages, currentPage, setCurrentPage]);
 
     const loadRoster = async (lhp) => {
         try {
@@ -198,11 +232,36 @@ export default function LopHPPage() {
         }
     };
 
-    const filtered = lopHPs.filter(c =>
-        (c.maLopHP || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (c.tenMH || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (c.giangVien || "").toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const getPaginationRange = () => {
+        if (totalPages <= 7) {
+            return Array.from({ length: totalPages }, (_, i) => i + 1);
+        }
+
+        const range = [];
+        if (currentPage <= 4) {
+            for (let i = 1; i <= 5; i++) {
+                range.push(i);
+            }
+            range.push('...');
+            range.push(totalPages);
+        } else if (currentPage >= totalPages - 3) {
+            range.push(1);
+            range.push('...');
+            for (let i = totalPages - 4; i <= totalPages; i++) {
+                range.push(i);
+            }
+        } else {
+            range.push(1);
+            range.push('...');
+            range.push(currentPage - 1);
+            range.push(currentPage);
+            range.push(currentPage + 1);
+            range.push('...');
+            range.push(totalPages);
+        }
+
+        return range;
+    };
 
     const resetForm = () => {
         setFMaLHP(""); setFMaMH(""); setFMaGV(""); setFHocKy(""); setFNamHoc("");
@@ -238,10 +297,37 @@ export default function LopHPPage() {
             if (editingLHP) res = await apiClient.put(`/api/admin/lophp/${editingLHP.maLopHP}`, payload);
             else res = await apiClient.post("/api/admin/lophp", payload);
             const data = await res.json();
-            if (res.ok) { alert("✅ " + (data.message || "Thành công.")); setShowModal(false); resetForm(); fetchData(); }
+            if (res.ok) { 
+                alert("✅ " + (data.message || "Thành công.")); 
+                setShowModal(false); 
+                resetForm(); 
+                fetchData(); 
+                fetchDropdowns(); 
+            }
             else alert("❌ " + (data.message || "Lỗi."));
         } catch (err) { alert("🚫 Lỗi."); }
         finally { setFormLoading(false); }
+    };
+
+    const handleDelete = async (lhp) => {
+        if (lhp.siSoHienTai > 0) {
+            alert("❌ Không thể xóa lớp học phần đã có sinh viên đăng ký học.");
+            return;
+        }
+        if (!window.confirm(`Bạn có chắc chắn muốn xóa lớp học phần ${lhp.maLopHP}?`)) return;
+        try {
+            const res = await apiClient.delete(`/api/admin/lophp/${lhp.maLopHP}`);
+            const data = await res.json();
+            if (res.ok) {
+                alert("✅ " + (data.message || "Xóa thành công."));
+                fetchData();
+                fetchDropdowns();
+            } else {
+                alert("❌ " + (data.message || "Lỗi khi xóa."));
+            }
+        } catch (err) {
+            alert("🚫 Lỗi.");
+        }
     };
 
     const thuLabel = (t) => {
@@ -249,7 +335,7 @@ export default function LopHPPage() {
         return d[t] || "-";
     };
 
-    const namHocOptions = [...new Set(lopHPs.map(c => c.namHoc).filter(Boolean))].sort();
+
 
     if (selectedLHPForRoster) {
         return (
@@ -339,35 +425,36 @@ export default function LopHPPage() {
                     <table className="admin-table">
                         <thead>
                             <tr>
-                                <th className="col-code">Mã lớp HP</th>
-                                <th className="col-code">Mã MH</th>
-                                <th>Tên MH</th>
+                                <th className="col-lhp-code">Mã lớp HP</th>
+                                <th className="col-subject-code">Mã MH</th>
+                                <th className="col-subject-name">Tên MH</th>
                                 <th className="col-id">TC</th>
-                                <th>Giảng viên</th>
+                                <th className="col-teacher-name">Giảng viên</th>
                                 <th className="col-id">HK</th>
-                                <th className="col-code">Năm học</th>
-                                <th>Lịch</th>
+                                <th className="col-academic-year">Năm học</th>
+                                <th className="col-schedule">Lịch</th>
                                 <th className="col-id">Phòng</th>
-                                <th className="col-code">Sĩ số</th>
+                                <th className="col-class-size">Sĩ số</th>
                                 <th className="col-actions">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.length > 0 ? filtered.map(c => (
+                            {currentItems.length > 0 ? currentItems.map(c => (
                                 <tr key={c.maLopHP} onClick={() => loadRoster(c)} className="row-clickable" title="Click để xem danh sách sinh viên">
-                                    <td className="col-code td-username">{c.maLopHP}</td>
-                                    <td className="col-code">{c.maMH}</td>
-                                    <td>{c.tenMH}</td>
+                                    <td className="col-lhp-code td-username">{c.maLopHP}</td>
+                                    <td className="col-subject-code">{c.maMH}</td>
+                                    <td className="col-subject-name">{c.tenMH}</td>
                                     <td className="col-id">{c.soTinChi}</td>
-                                    <td>{c.giangVien}</td>
+                                    <td className="col-teacher-name">{c.giangVien}</td>
                                     <td className="col-id">{c.hocKy}</td>
-                                    <td className="col-code">{c.namHoc}</td>
-                                    <td>{c.thu ? `${thuLabel(c.thu)}, T${c.tietBatDau}-${c.tietKetThuc}` : "-"}</td>
+                                    <td className="col-academic-year">{c.namHoc}</td>
+                                    <td className="col-schedule">{c.thu ? `${thuLabel(c.thu)}, T${c.tietBatDau}-${c.tietKetThuc}` : "-"}</td>
                                     <td className="col-id">{c.phongHoc || "-"}</td>
-                                    <td className="col-code"><span className={`slot-badge ${c.siSoHienTai >= c.siSoToiDa ? "slot-full" : "slot-open"}`}>{c.siSoHienTai}/{c.siSoToiDa}</span></td>
+                                    <td className="col-class-size"><span className={`slot-badge ${c.siSoHienTai >= c.siSoToiDa ? "admin-slot-full" : "admin-slot-open"}`}>{c.siSoHienTai}/{c.siSoToiDa}</span></td>
                                     <td className="col-actions" onClick={e => e.stopPropagation()}>
                                         <div className="td-actions-wrapper">
                                             <button className="action-btn btn-action-edit" onClick={(e) => { e.stopPropagation(); openEdit(c); }} title="Sửa"><FiEdit2 /></button>
+                                            <button className="action-btn btn-action-delete" onClick={(e) => { e.stopPropagation(); handleDelete(c); }} title="Xóa"><FiTrash2 /></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -376,6 +463,70 @@ export default function LopHPPage() {
                             )}
                         </tbody>
                     </table>
+                )}
+                {filtered.length > 0 && totalPages > 1 && (
+                    <div className="admin-pagination">
+                        <span className="pagination-info">
+                            Hiển thị {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, filtered.length)} trong tổng số {filtered.length} lớp học phần
+                        </span>
+                        <div className="pagination-buttons">
+                            <button 
+                                type="button"
+                                className="pagination-btn" 
+                                onClick={() => setCurrentPage(1)}
+                                disabled={currentPage === 1}
+                                title="Trang đầu"
+                            >
+                                <FiChevronsLeft />
+                            </button>
+                            <button 
+                                type="button"
+                                className="pagination-btn" 
+                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                disabled={currentPage === 1}
+                                title="Trang trước"
+                            >
+                                <FiChevronLeft />
+                            </button>
+                            {getPaginationRange().map((pageNum, idx) => {
+                                if (pageNum === '...') {
+                                    return (
+                                        <span key={`dots-${idx}`} className="pagination-dots">
+                                            ...
+                                        </span>
+                                    );
+                                }
+                                return (
+                                    <button
+                                        key={pageNum}
+                                        type="button"
+                                        className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                                        onClick={() => setCurrentPage(pageNum)}
+                                    >
+                                        {pageNum}
+                                    </button>
+                                );
+                            })}
+                            <button 
+                                type="button"
+                                className="pagination-btn" 
+                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                disabled={currentPage === totalPages}
+                                title="Trang sau"
+                            >
+                                <FiChevronRight />
+                            </button>
+                            <button 
+                                type="button"
+                                className="pagination-btn" 
+                                onClick={() => setCurrentPage(totalPages)}
+                                disabled={currentPage === totalPages}
+                                title="Trang cuối"
+                            >
+                                <FiChevronsRight />
+                            </button>
+                        </div>
+                    </div>
                 )}
             </div>
 

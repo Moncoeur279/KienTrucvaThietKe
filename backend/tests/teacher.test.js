@@ -30,7 +30,17 @@ describe("USE CASE 2: CẬP NHẬT ĐIỂM THI (TEACHER)", () => {
         expect(res.statusCode).toBe(200);
         expect(Array.isArray(res.body.classes)).toBe(true);
         if (res.body.classes && res.body.classes.length > 0) {
-            maLopHP = res.body.classes[0].maLopHP;
+            const activeClass = res.body.classes.find(c => c.siSoHienTai > 0 && c.maLopHP !== "LHP999TEST01");
+            if (activeClass) {
+                maLopHP = activeClass.maLopHP;
+            } else {
+                const nonTestClass = res.body.classes.find(c => c.maLopHP !== "LHP999TEST01");
+                if (nonTestClass) {
+                    maLopHP = nonTestClass.maLopHP;
+                } else {
+                    maLopHP = res.body.classes[0].maLopHP;
+                }
+            }
         }
         console.log("   ✅ [PASS] UC2 - TC01: Giảng viên lấy danh sách lớp học phần giảng dạy thành công");
     });

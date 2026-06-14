@@ -1,8 +1,6 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import "../styles/Header.css";
 const Header = ({ title, subtitle }) => {
-    const navigate = useNavigate();
 
 /*    const handleLogout = () => {
         localStorage.clear();

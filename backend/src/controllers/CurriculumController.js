@@ -116,6 +116,68 @@ class CurriculumController {
             const ctdt = await db.ChuongTrinhDaoTao.findByPk(id);
             if (!ctdt) return res.status(404).json({ message: "Không tìm thấy chương trình đào tạo." });
 
+            // Lấy tất cả CTDT của ngành này để xác định phạm vi ảnh hưởng
+            const allCtdts = await db.ChuongTrinhDaoTao.findAll({
+                where: { maNganh: ctdt.maNganh },
+                order: [["khoaApDung", "ASC"]]
+            });
+
+            const idx = allCtdts.findIndex(c => c.id === ctdt.id);
+            let inUse = false;
+
+            if (allCtdts.length === 1) {
+                // Đây là CTDT duy nhất của ngành này
+                const studentCount = await db.SinhVien.count({
+                    where: { maNganh: ctdt.maNganh }
+                });
+                if (studentCount > 0) inUse = true;
+            } else if (idx !== -1) {
+                if (idx === 0) {
+                    // CTDT đầu tiên, ảnh hưởng các sinh viên có khóa học < K_next
+                    const nextCtdt = allCtdts[1];
+                    const studentCount = await db.SinhVien.count({
+                        where: {
+                            maNganh: ctdt.maNganh,
+                            khoaHoc: { [Op.lt]: nextCtdt.khoaApDung }
+                        }
+                    });
+                    if (studentCount > 0) inUse = true;
+                } else {
+                    const currKhoa = ctdt.khoaApDung;
+                    if (idx === allCtdts.length - 1) {
+                        // CTDT cuối cùng, ảnh hưởng các sinh viên có khóa học >= currKhoa
+                        const studentCount = await db.SinhVien.count({
+                            where: {
+                                maNganh: ctdt.maNganh,
+                                khoaHoc: { [Op.gte]: currKhoa }
+                            }
+                        });
+                        if (studentCount > 0) inUse = true;
+                    } else {
+                        // CTDT ở giữa, ảnh hưởng các sinh viên có khóa học từ currKhoa đến < K_next
+                        const nextCtdt = allCtdts[idx + 1];
+                        const studentCount = await db.SinhVien.count({
+                            where: {
+                                maNganh: ctdt.maNganh,
+                                khoaHoc: {
+                                    [Op.and]: [
+                                        { [Op.gte]: currKhoa },
+                                        { [Op.lt]: nextCtdt.khoaApDung }
+                                    ]
+                                }
+                            }
+                        });
+                        if (studentCount > 0) inUse = true;
+                    }
+                }
+            }
+
+            if (inUse) {
+                return res.status(400).json({
+                    message: `Không thể xóa chương trình đào tạo duy nhất của ngành ${ctdt.maNganh} khóa ${ctdt.khoaApDung} vì đang có sinh viên theo học.`
+                });
+            }
+
             await db.ChuongTrinhDaoTao.destroy({ where: { id } });
 
             const NhatKyRepository = require("../repository/NhatKyRepository");

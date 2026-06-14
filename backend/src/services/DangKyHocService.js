@@ -33,6 +33,19 @@ class DangKyHocService {
         return await DangKyHocRepository.getAllDots();
     }
 
+    /**
+     * Lấy danh sách khóa học từ DB (từ SinhVien)
+     */
+    async getCohorts() {
+        const uniqueCohorts = await db.SinhVien.findAll({
+            attributes: [[db.sequelize.fn('DISTINCT', db.sequelize.col('khoaHoc')), 'khoaHoc']],
+            raw: true
+        });
+        const cohorts = uniqueCohorts.map(sv => sv.khoaHoc).filter(Boolean);
+        cohorts.sort((a, b) => parseInt(b) - parseInt(a));
+        return cohorts;
+    }
+
     validateDotData(data, isUpdate = false) {
         const { hocKy, namHoc, khoaHoc, ngayBatDau, ngayKetThuc } = data;
 
@@ -55,11 +68,15 @@ class DangKyHocService {
             if (y2 - y1 !== 1) {
                 throw { status: 400, message: "Năm học kết thúc phải bằng năm học bắt đầu cộng 1." };
             }
+            const currentYear = new Date().getFullYear();
+            if (y1 < currentYear - 1 || y1 > currentYear + 2) {
+                throw { status: 400, message: `Năm học (${namHoc}) không hợp lệ. Chỉ được phép tạo đợt đăng ký từ năm học ${currentYear - 1}-${currentYear} đến ${currentYear + 2}-${currentYear + 3}.` };
+            }
         }
 
         if (khoaHoc !== undefined) {
             const currentYear = new Date().getFullYear();
-            const baseCohort = currentYear - 3;
+            const baseCohort = currentYear - 4;
             if (khoaHoc.startsWith("Trước ")) {
                 const limitYear = parseInt(khoaHoc.split(" ")[1]);
                 if (isNaN(limitYear) || limitYear < 2010 || limitYear > currentYear) {
@@ -79,17 +96,33 @@ class DangKyHocService {
             }
         }
 
-        const currentYear = new Date().getFullYear();
-        if (ngayBatDau !== undefined) {
-            const startYear = new Date(ngayBatDau).getFullYear();
-            if (startYear < currentYear - 1 || startYear > currentYear + 1) {
-                throw { status: 400, message: `Năm bắt đầu (${startYear}) không hợp lệ. Phải nằm trong khoảng từ ${currentYear - 1} đến ${currentYear + 1}.` };
+        if (namHoc !== undefined) {
+            const [y1, y2] = namHoc.split("-").map(Number);
+            if (ngayBatDau !== undefined) {
+                const startYear = new Date(ngayBatDau).getFullYear();
+                if (startYear !== y1 && startYear !== y2) {
+                    throw { status: 400, message: `Năm của ngày bắt đầu (${startYear}) không thuộc năm học ${namHoc}. Phải là năm ${y1} hoặc ${y2}.` };
+                }
             }
-        }
-        if (ngayKetThuc !== undefined) {
-            const endYear = new Date(ngayKetThuc).getFullYear();
-            if (endYear < currentYear - 1 || endYear > currentYear + 1) {
-                throw { status: 400, message: `Năm kết thúc (${endYear}) không hợp lệ. Phải nằm trong khoảng từ ${currentYear - 1} đến ${currentYear + 1}.` };
+            if (ngayKetThuc !== undefined) {
+                const endYear = new Date(ngayKetThuc).getFullYear();
+                if (endYear !== y1 && endYear !== y2) {
+                    throw { status: 400, message: `Năm của ngày kết thúc (${endYear}) không thuộc năm học ${namHoc}. Phải là năm ${y1} hoặc ${y2}.` };
+                }
+            }
+        } else {
+            const currentYear = new Date().getFullYear();
+            if (ngayBatDau !== undefined) {
+                const startYear = new Date(ngayBatDau).getFullYear();
+                if (startYear < currentYear - 1 || startYear > currentYear + 3) {
+                    throw { status: 400, message: `Năm bắt đầu (${startYear}) không hợp lệ.` };
+                }
+            }
+            if (ngayKetThuc !== undefined) {
+                const endYear = new Date(ngayKetThuc).getFullYear();
+                if (endYear < currentYear - 1 || endYear > currentYear + 3) {
+                    throw { status: 400, message: `Năm kết thúc (${endYear}) không hợp lệ.` };
+                }
             }
         }
     }
@@ -124,6 +157,16 @@ class DangKyHocService {
      * Xóa đợt đăng ký (Admin)
      */
     async deleteDot(id) {
+        const dot = await DangKyHocRepository.findDotById(id);
+        if (!dot) {
+            throw { status: 404, message: "Không tìm thấy đợt đăng ký." };
+        }
+        const now = new Date();
+        const start = new Date(dot.ngayBatDau);
+        const end = new Date(dot.ngayKetThuc);
+        if (now >= start && now <= end) {
+            throw { status: 400, message: "Không thể xóa đợt đăng ký đang trong thời gian mở." };
+        }
         await DangKyHocRepository.deleteDot(id);
         return { message: "Xóa đợt đăng ký thành công." };
     }

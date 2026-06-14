@@ -95,15 +95,22 @@ class AdminRepository {
     /**
      * Xóa sinh viên theo accountID
      */
-    async deleteSinhVienByAccountID(accountID) {
-        return await db.SinhVien.destroy({ where: { accountID } });
+    async deleteSinhVienByAccountID(accountID, transaction = null) {
+        return await db.SinhVien.destroy({ where: { accountID }, transaction });
     }
 
     /**
      * Xóa giảng viên theo accountID
      */
-    async deleteGiangVienByAccountID(accountID) {
-        return await db.GiangVien.destroy({ where: { accountID } });
+    async deleteGiangVienByAccountID(accountID, transaction = null) {
+        return await db.GiangVien.destroy({ where: { accountID }, transaction });
+    }
+
+    /**
+     * Xóa account theo ID
+     */
+    async deleteAccount(id, transaction = null) {
+        return await db.Account.destroy({ where: { id }, transaction });
     }
 
     /**

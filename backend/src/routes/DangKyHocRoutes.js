@@ -8,6 +8,7 @@ router.use(verifyToken);
 // === Đợt đăng ký ===
 router.get("/dot/active", (req, res) => ctrl.getActiveDot(req, res));
 router.get("/dot", requireRole("Admin"), (req, res) => ctrl.getAllDots(req, res));
+router.get("/cohorts", requireRole("Admin"), (req, res) => ctrl.getCohorts(req, res));
 router.post("/dot", requireRole("Admin"), (req, res) => ctrl.createDot(req, res));
 router.put("/dot/:id", requireRole("Admin"), (req, res) => ctrl.updateDot(req, res));
 router.delete("/dot/:id", requireRole("Admin"), (req, res) => ctrl.deleteDot(req, res));

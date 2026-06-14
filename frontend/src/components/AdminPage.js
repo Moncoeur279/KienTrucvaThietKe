@@ -3,13 +3,16 @@ import Header from "./Header";
 import apiClient from "../services/apiClient";
 import usePagePersist from "../hooks/usePagePersist";
 import {
-    FiPlus, FiEdit2, FiLock, FiUnlock, FiKey,
-    FiSearch, FiFilter, FiX, FiUser, FiUsers, FiAlertCircle
+    FiPlus, FiEdit2, FiLock, FiUnlock, FiKey, FiTrash2,
+    FiSearch, FiFilter, FiX, FiUser, FiUsers, FiAlertCircle,
+    FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight
 } from "react-icons/fi";
 import "../styles/AdminPage.css";
 
 export default function AdminPage() {
     const [accounts, setAccounts] = useState([]);
+    const [dbClasses, setDbClasses] = useState([]);
+    const [dbFaculties, setDbFaculties] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -42,40 +45,6 @@ export default function AdminPage() {
     const { currentPage, setCurrentPage } = usePagePersist("adminAccounts", !loading);
     const firstFilterRun = useRef(true);
 
-    const fetchAccounts = useCallback(async () => {
-        try {
-            setLoading(true);
-            const res = await apiClient.get("/api/admin/accounts");
-            const data = await res.json();
-            setAccounts(data.accounts || []);
-            setError("");
-        } catch (err) {
-            console.error(err);
-            setError("Không thể tải danh sách tài khoản.");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        fetchAccounts();
-    }, [fetchAccounts]);
-
-    useEffect(() => {
-        if (firstFilterRun.current) { firstFilterRun.current = false; return; }
-        setCurrentPage(1);
-    }, [searchTerm, filterRole, filterClass, filterFaculty]);
-
-    const classOptions = [...new Set(accounts
-        .map(a => a.sinhVien?.lop)
-        .filter(Boolean)
-    )].sort();
-
-    const facultyOptions = [...new Set(accounts
-        .map(a => a.giangVien?.khoa)
-        .filter(Boolean)
-    )].sort();
-
     const filteredAccounts = accounts.filter((acc) => {
         const matchSearch =
             acc.tenTaiKhoan.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -93,17 +62,88 @@ export default function AdminPage() {
         return matchSearch && matchRole && matchClass && matchFaculty;
     });
 
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filteredAccounts.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filteredAccounts.length / itemsPerPage);
+
+    const fetchAccounts = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await apiClient.get("/api/admin/accounts");
+            const data = await res.json();
+            const sorted = (data.accounts || []).sort((a, b) => {
+                if (a.vaiTro === "Admin" && b.vaiTro !== "Admin") return -1;
+                if (a.vaiTro !== "Admin" && b.vaiTro === "Admin") return 1;
+                return b.id - a.id;
+            });
+            setAccounts(sorted);
+            setError("");
+        } catch (err) {
+            console.error(err);
+            setError("Không thể tải danh sách tài khoản.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    const fetchFiltersData = useCallback(async () => {
+        try {
+            const [classRes, facRes] = await Promise.all([
+                apiClient.get("/api/admin/classes"),
+                apiClient.get("/api/admin/faculties")
+            ]);
+            if (classRes.ok) {
+                const classData = await classRes.json();
+                setDbClasses(classData.classes || []);
+            }
+            if (facRes.ok) {
+                const facData = await facRes.json();
+                setDbFaculties(facData.faculties || []);
+            }
+        } catch (err) {
+            console.error("Lỗi khi tải bộ lọc:", err);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchAccounts();
+        fetchFiltersData();
+    }, [fetchAccounts, fetchFiltersData]);
+
+    useEffect(() => {
+        if (firstFilterRun.current) { firstFilterRun.current = false; return; }
+        setCurrentPage(1);
+    }, [searchTerm, filterRole, filterClass, filterFaculty, setCurrentPage]);
+
+    useEffect(() => {
+        if (totalPages > 0 && currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [totalPages, currentPage, setCurrentPage]);
+
+    const mapFacultyName = (code) => {
+        if (!code) return "";
+        const upper = code.trim().toUpperCase();
+        const mapper = {
+            "ATTT": "An toàn thông tin",
+            "CNTT": "Công nghệ thông tin",
+            "DTVT": "Điện tử viễn thông",
+            "KCB": "Khoa cơ bản",
+            "KT": "Kinh tế"
+        };
+        return mapper[upper] || code;
+    };
+
+    const classOptions = dbClasses;
+    const facultyOptions = dbFaculties;
+
     const stats = {
         total: accounts.length,
         admin: accounts.filter(a => a.vaiTro === "Admin").length,
         giangVien: accounts.filter(a => a.vaiTro === "GiangVien").length,
         sinhVien: accounts.filter(a => a.vaiTro === "SinhVien").length,
     };
-
-    const indexOfLastItem = currentPage * itemsPerPage;
-    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-    const currentItems = filteredAccounts.slice(indexOfFirstItem, indexOfLastItem);
-    const totalPages = Math.ceil(filteredAccounts.length / itemsPerPage);
 
     const openCreateModal = () => {
         setModalMode("create");
@@ -194,7 +234,6 @@ export default function AdminPage() {
                     payload.sinhVien = {
                         hoTen: formHoTen,
                         lop: formLop,
-                        khoaHoc: formKhoaHoc,
                     };
                 } else if (editingAccount.vaiTro === "GiangVien") {
                     payload.giangVien = {
@@ -223,13 +262,56 @@ export default function AdminPage() {
     };
 
     const handleToggleStatus = async (account) => {
+        if (account.vaiTro === "Admin") {
+            alert("❌ Không thể khóa tài khoản Admin.");
+            return;
+        }
         try {
             const res = await apiClient.put(`/api/admin/accounts/${account.id}/status`, {});
             if (res.ok) {
                 fetchAccounts();
+            } else {
+                const data = await res.json();
+                alert("❌ " + (data.message || "Lỗi đổi trạng thái tài khoản."));
             }
         } catch (err) {
             console.error("Toggle status error:", err);
+            alert("🚫 " + (err.message || "Lỗi kết nối."));
+        }
+    };
+
+    const handleDeleteAccount = async (account) => {
+        const userData = JSON.parse(localStorage.getItem("userData") || "{}");
+        if (account.id === userData.id) {
+            alert("❌ Bạn không thể tự xóa tài khoản của chính mình.");
+            return;
+        }
+
+        if (account.tenTaiKhoan === "admin") {
+            alert("❌ Không thể xóa tài khoản Admin gốc của hệ thống.");
+            return;
+        }
+
+        const confirmMsg = account.vaiTro === "Admin"
+            ? `Bạn có chắc chắn muốn xóa tài khoản Admin "${account.tenTaiKhoan}"?`
+            : `Bạn có chắc chắn muốn xóa tài khoản "${account.tenTaiKhoan}" (${getDisplayName(account)})?`;
+        
+        if (!window.confirm(confirmMsg)) {
+            return;
+        }
+
+        try {
+            const res = await apiClient.delete(`/api/admin/accounts/${account.id}`);
+            const data = await res.json();
+            if (res.ok) {
+                alert("✅ " + data.message);
+                fetchAccounts();
+            } else {
+                alert("❌ " + (data.message || "Lỗi xóa tài khoản."));
+            }
+        } catch (err) {
+            console.error("Delete account error:", err);
+            alert("🚫 " + (err.message || "Lỗi kết nối server."));
         }
     };
 
@@ -298,8 +380,39 @@ export default function AdminPage() {
 
     const getClassOrFaculty = (account) => {
         if (account.vaiTro === "SinhVien") return account.sinhVien?.lop || "-";
-        if (account.vaiTro === "GiangVien") return account.giangVien?.khoa || "-";
+        if (account.vaiTro === "GiangVien") return mapFacultyName(account.giangVien?.khoa) || "-";
         return "-";
+    };
+
+    const getPaginationRange = () => {
+        if (totalPages <= 7) {
+            return Array.from({ length: totalPages }, (_, i) => i + 1);
+        }
+
+        const range = [];
+        if (currentPage <= 4) {
+            for (let i = 1; i <= 5; i++) {
+                range.push(i);
+            }
+            range.push('...');
+            range.push(totalPages);
+        } else if (currentPage >= totalPages - 3) {
+            range.push(1);
+            range.push('...');
+            for (let i = totalPages - 4; i <= totalPages; i++) {
+                range.push(i);
+            }
+        } else {
+            range.push(1);
+            range.push('...');
+            range.push(currentPage - 1);
+            range.push(currentPage);
+            range.push(currentPage + 1);
+            range.push('...');
+            range.push(totalPages);
+        }
+
+        return range;
     };
 
     return (
@@ -387,7 +500,7 @@ export default function AdminPage() {
                             <select value={filterFaculty} onChange={(e) => setFilterFaculty(e.target.value)}>
                                 <option value="">Tất cả khoa của GV</option>
                                 {facultyOptions.map(f => (
-                                    <option key={f} value={f}>{f}</option>
+                                    <option key={f} value={f}>{mapFacultyName(f)}</option>
                                 ))}
                             </select>
                         </div>
@@ -451,7 +564,9 @@ export default function AdminPage() {
                                                 <button
                                                     className={`action-btn ${acc.trangThai === "HoatDong" ? "btn-action-lock" : "btn-action-unlock"}`}
                                                     onClick={() => handleToggleStatus(acc)}
-                                                    title={acc.trangThai === "HoatDong" ? "Khóa" : "Mở khóa"}
+                                                    title={acc.vaiTro === "Admin" ? "Không thể khóa tài khoản Admin" : (acc.trangThai === "HoatDong" ? "Khóa" : "Mở khóa")}
+                                                    disabled={acc.vaiTro === "Admin"}
+                                                    style={acc.vaiTro === "Admin" ? { opacity: 0.4, cursor: "not-allowed" } : {}}
                                                 >
                                                     {acc.trangThai === "HoatDong" ? <FiLock /> : <FiUnlock />}
                                                 </button>
@@ -461,6 +576,15 @@ export default function AdminPage() {
                                                     title="Reset mật khẩu"
                                                 >
                                                     <FiKey />
+                                                </button>
+                                                <button
+                                                    className="action-btn btn-action-delete"
+                                                    onClick={() => handleDeleteAccount(acc)}
+                                                    title={acc.id === JSON.parse(localStorage.getItem("userData") || "{}").id ? "Không thể xóa chính mình" : (acc.tenTaiKhoan === "admin" ? "Không thể xóa Admin gốc" : "Xóa tài khoản")}
+                                                    disabled={acc.id === JSON.parse(localStorage.getItem("userData") || "{}").id || acc.tenTaiKhoan === "admin"}
+                                                    style={acc.id === JSON.parse(localStorage.getItem("userData") || "{}").id || acc.tenTaiKhoan === "admin" ? { opacity: 0.4, cursor: "not-allowed" } : {}}
+                                                >
+                                                    <FiTrash2 />
                                                 </button>
                                             </div>
                                         </td>
@@ -487,28 +611,57 @@ export default function AdminPage() {
                                 <button
                                     type="button"
                                     className="pagination-btn"
+                                    onClick={() => setCurrentPage(1)}
+                                    disabled={currentPage === 1}
+                                    title="Trang đầu"
+                                >
+                                    <FiChevronsLeft />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="pagination-btn"
                                     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                     disabled={currentPage === 1}
+                                    title="Trang trước"
                                 >
-                                    Trước
+                                    <FiChevronLeft />
                                 </button>
-                                {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
-                                    <button
-                                        key={pageNum}
-                                        type="button"
-                                        className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
-                                        onClick={() => setCurrentPage(pageNum)}
-                                    >
-                                        {pageNum}
-                                    </button>
-                                ))}
+                                {getPaginationRange().map((pageNum, idx) => {
+                                    if (pageNum === '...') {
+                                        return (
+                                            <span key={`dots-${idx}`} className="pagination-dots">
+                                                ...
+                                            </span>
+                                        );
+                                    }
+                                    return (
+                                        <button
+                                            key={pageNum}
+                                            type="button"
+                                            className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                                            onClick={() => setCurrentPage(pageNum)}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    );
+                                })}
                                 <button
                                     type="button"
                                     className="pagination-btn"
                                     onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                     disabled={currentPage === totalPages}
+                                    title="Trang sau"
                                 >
-                                    Sau
+                                    <FiChevronRight />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="pagination-btn"
+                                    onClick={() => setCurrentPage(totalPages)}
+                                    disabled={currentPage === totalPages}
+                                    title="Trang cuối"
+                                >
+                                    <FiChevronsRight />
                                 </button>
                             </div>
                         </div>
@@ -534,6 +687,7 @@ export default function AdminPage() {
                                     value={formTenTK}
                                     onChange={(e) => setFormTenTK(e.target.value)}
                                     required
+                                    disabled={modalMode === "edit"}
                                     placeholder="Nhập tên tài khoản..."
                                 />
                             </div>
@@ -590,7 +744,28 @@ export default function AdminPage() {
                                             placeholder="Nhập họ tên..."
                                         />
                                     </div>
-                                    <div className="form-row">
+                                    {modalMode === "create" ? (
+                                        <div className="form-row">
+                                            <div className="form-group">
+                                                <label>Lớp</label>
+                                                <input
+                                                    type="text"
+                                                    value={formLop}
+                                                    onChange={(e) => setFormLop(e.target.value)}
+                                                    placeholder="VD: CNTT01"
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label>Khóa học</label>
+                                                <input
+                                                    type="text"
+                                                    value={formKhoaHoc}
+                                                    onChange={(e) => setFormKhoaHoc(e.target.value)}
+                                                    placeholder="VD: 2023"
+                                                />
+                                            </div>
+                                        </div>
+                                    ) : (
                                         <div className="form-group">
                                             <label>Lớp</label>
                                             <input
@@ -600,16 +775,7 @@ export default function AdminPage() {
                                                 placeholder="VD: CNTT01"
                                             />
                                         </div>
-                                        <div className="form-group">
-                                            <label>Khóa học</label>
-                                            <input
-                                                type="text"
-                                                value={formKhoaHoc}
-                                                onChange={(e) => setFormKhoaHoc(e.target.value)}
-                                                placeholder="VD: 2023-2027"
-                                            />
-                                        </div>
-                                    </div>
+                                    )}
                                     {modalMode === "create" && (
                                         <div className="form-group">
                                             <label>Ngành <span className="required">*</span></label>

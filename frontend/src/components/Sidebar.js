@@ -46,6 +46,7 @@ export default function Sidebar({ children }) {
     const handleLogout = () => {
         localStorage.removeItem("token");
         localStorage.removeItem("userData");
+        sessionStorage.clear();
         navigate("/login", { replace: true });
     };
 

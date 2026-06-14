@@ -124,6 +124,28 @@ describe("USE CASE 6: QUẢN LÝ MÔN HỌC VÀ CHƯƠNG TRÌNH ĐÀO TẠO (CUR
         console.log(`   ✅ [PASS] UC6 - TC07: Admin xóa môn học thành công khi không có ràng buộc (Mã: ${maMH})`);
     });
 
+    test("Từ chối xóa chương trình đào tạo duy nhất của ngành học đang có sinh viên theo học", async () => {
+        const res = await request(app)
+            .delete("/api/admin/ctdt/1")
+            .set("Authorization", `Bearer ${adminToken}`);
+        
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toContain("Không thể xóa chương trình đào tạo duy nhất");
+        console.log("   ✅ [PASS] UC6 - TC08: Từ chối xóa chương trình đào tạo duy nhất có sinh viên");
+    });
+
+    test("Cho phép xóa chương trình đào tạo của khóa chưa có sinh viên theo học", async () => {
+        if (!createdCtdtId) return;
+        const res = await request(app)
+            .delete(`/api/admin/ctdt/${createdCtdtId}`)
+            .set("Authorization", `Bearer ${adminToken}`);
+        
+        expect(res.statusCode).toBe(200);
+        expect(res.body.message).toContain("Xóa chương trình đào tạo thành công");
+        createdCtdtId = null; // Set to null so afterAll does not try to delete again
+        console.log("   ✅ [PASS] UC6 - TC09: Cho phép xóa chương trình đào tạo của khóa chưa có sinh viên");
+    });
+
     afterAll(async () => {
         const db = require("../src/models");
         // Dọn dữ liệu test đã tạo để tránh tích tụ rác trong DB

@@ -5,9 +5,9 @@ jest.mock("../../src/repository/LopHPRepository", () => ({
     findConflictTeacher: jest.fn(),
 }));
 
-const LopHPRepository = require("../../src/repository/LopHPRepository");
-const RoomConflictRule = require("../../src/services/schedulingRules/RoomConflictRule");
-const TeacherConflictRule = require("../../src/services/schedulingRules/TeacherConflictRule");
+const LopHPRepository = require("../src/repository/LopHPRepository");
+const RoomConflictRule = require("../src/services/schedulingRules/RoomConflictRule");
+const TeacherConflictRule = require("../src/services/schedulingRules/TeacherConflictRule");
 
 beforeEach(() => {
     jest.clearAllMocks();

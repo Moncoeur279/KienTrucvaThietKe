@@ -20,45 +20,26 @@ function getGPA4(l) {
 
 export default function TeacherPage() {
     const [classes, setClasses] = useState([]);
-    const [selectedClass, setSelectedClass] = useState(null);
+    const [selectedClass, setSelectedClass] = useState(() => {
+        return sessionStorage.getItem("teacher_selectedClass") || null;
+    });
     const [classInfo, setClassInfo] = useState(null);
     const [students, setStudents] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [dirty, setDirty] = useState(false);
-    const [selectedSemester, setSelectedSemester] = useState("");
-    const [selectedSubject, setSelectedSubject] = useState("");
+    const [selectedSemester, setSelectedSemester] = useState(() => {
+        return sessionStorage.getItem("teacher_selectedSemester") || "";
+    });
+    const [selectedSubject, setSelectedSubject] = useState(() => {
+        return sessionStorage.getItem("teacher_selectedSubject") || "";
+    });
 
-    const fetchClasses = useCallback(async () => {
-        try {
-            setLoading(true);
-            const res = await apiClient.get("/api/teacher/my-classes");
-            const data = await res.json();
-            const fetchedClasses = data.classes || [];
-            setClasses(fetchedClasses);
-
-            // Tự động chọn học kỳ mới nhất có lớp dạy
-            if (fetchedClasses.length > 0) {
-                const uniqueSemesters = Array.from(
-                    new Map(fetchedClasses.map(c => [`${c.namHoc}_${c.hocKy}`, { namHoc: c.namHoc, hocKy: c.hocKy }])).values()
-                ).sort((a, b) => {
-                    if (a.namHoc !== b.namHoc) return b.namHoc.localeCompare(a.namHoc);
-                    return b.hocKy - a.hocKy;
-                });
-                if (uniqueSemesters.length > 0) {
-                    setSelectedSemester(`${uniqueSemesters[0].namHoc}_${uniqueSemesters[0].hocKy}`);
-                }
-            }
-        } catch (err) { console.error(err); }
-        finally { setLoading(false); }
-    }, []);
-
-    useEffect(() => { fetchClasses(); }, [fetchClasses]);
-
-    const loadStudents = async (maLopHP) => {
+    const loadStudents = useCallback(async (maLopHP) => {
         try {
             setLoading(true);
             setSelectedClass(maLopHP);
+            sessionStorage.setItem("teacher_selectedClass", maLopHP);
             const res = await apiClient.get(`/api/teacher/class/${maLopHP}/students`);
             const data = await res.json();
             setClassInfo(data.classInfo || null);
@@ -69,7 +50,60 @@ export default function TeacherPage() {
             alert("❌ " + (err.message || "Lỗi tải dữ liệu."));
         }
         finally { setLoading(false); }
-    };
+    }, []);
+
+    const fetchClasses = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await apiClient.get("/api/teacher/my-classes");
+            const data = await res.json();
+            const fetchedClasses = data.classes || [];
+            setClasses(fetchedClasses);
+
+            // Tự động chọn học kỳ mới nhất có lớp dạy hoặc phục hồi từ sessionStorage
+            const savedSem = sessionStorage.getItem("teacher_selectedSemester");
+            if (fetchedClasses.length > 0) {
+                const uniqueSemesters = Array.from(
+                    new Map(fetchedClasses.map(c => [`${c.namHoc}_${c.hocKy}`, { namHoc: c.namHoc, hocKy: c.hocKy }])).values()
+                );
+                const semExists = uniqueSemesters.some(s => `${s.namHoc}_${s.hocKy}` === savedSem);
+                if (savedSem && semExists) {
+                    setSelectedSemester(savedSem);
+                } else {
+                    const sortedSems = uniqueSemesters.sort((a, b) => {
+                        if (a.namHoc !== b.namHoc) return b.namHoc.localeCompare(a.namHoc);
+                        return b.hocKy - a.hocKy;
+                    });
+                    if (sortedSems.length > 0) {
+                        const defaultSem = `${sortedSems[0].namHoc}_${sortedSems[0].hocKy}`;
+                        setSelectedSemester(defaultSem);
+                        sessionStorage.setItem("teacher_selectedSemester", defaultSem);
+                    }
+                }
+            }
+
+            // Phục hồi môn học từ sessionStorage
+            const savedSubject = sessionStorage.getItem("teacher_selectedSubject");
+            if (savedSubject && fetchedClasses.some(c => c.maMH === savedSubject)) {
+                setSelectedSubject(savedSubject);
+            } else {
+                setSelectedSubject("");
+                sessionStorage.removeItem("teacher_selectedSubject");
+            }
+
+            // Phục hồi lớp học phần từ sessionStorage
+            const savedClass = sessionStorage.getItem("teacher_selectedClass");
+            if (savedClass && fetchedClasses.some(c => c.maLopHP === savedClass)) {
+                await loadStudents(savedClass);
+            } else {
+                setSelectedClass(null);
+                sessionStorage.removeItem("teacher_selectedClass");
+            }
+        } catch (err) { console.error(err); }
+        finally { setLoading(false); }
+    }, [loadStudents]);
+
+    useEffect(() => { fetchClasses(); }, [fetchClasses]);
 
     const handleScoreChange = (idx, field, value) => {
         const val = value === "" ? null : parseFloat(value);
@@ -144,20 +178,25 @@ export default function TeacherPage() {
 
     const handleSemesterChange = (sem) => {
         setSelectedSemester(sem);
+        sessionStorage.setItem("teacher_selectedSemester", sem);
         setSelectedSubject(""); 
+        sessionStorage.setItem("teacher_selectedSubject", "");
         setSelectedClass(null);
+        sessionStorage.removeItem("teacher_selectedClass");
         setClassInfo(null);
         setStudents([]);
     };
 
     const handleSubjectChange = (subjectCode) => {
         setSelectedSubject(subjectCode);
+        sessionStorage.setItem("teacher_selectedSubject", subjectCode);
         if (subjectCode) {
             const hasClassInSubject = filteredBySemesterClasses.some(
                 c => c.maLopHP === selectedClass && c.maMH === subjectCode
             );
             if (!hasClassInSubject) {
                 setSelectedClass(null);
+                sessionStorage.removeItem("teacher_selectedClass");
                 setClassInfo(null);
                 setStudents([]);
             }
@@ -192,7 +231,7 @@ export default function TeacherPage() {
                 </select>
 
                 <label className="class-label">Lớp HP:</label>
-                <select className="class-select" value={selectedClass || ""} onChange={e => e.target.value ? loadStudents(e.target.value) : (setSelectedClass(null), setClassInfo(null), setStudents([]))}>
+                <select className="class-select" value={selectedClass || ""} onChange={e => e.target.value ? loadStudents(e.target.value) : (setSelectedClass(null), sessionStorage.removeItem("teacher_selectedClass"), setClassInfo(null), setStudents([]))}>
                     <option value="">-- Chọn lớp --</option>
                     {filteredClasses.map(c => (
                         <option key={c.maLopHP} value={c.maLopHP}>

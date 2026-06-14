@@ -124,6 +124,21 @@ class LopHPService {
             page, limit,
         };
     }
+
+    async delete(maLopHP) {
+        const existing = await LopHPRepository.findByMaLopHP(maLopHP);
+        if (!existing) throw { status: 404, message: "Không tìm thấy lớp học phần." };
+        
+        const db = require("../models");
+        const countReg = await db.DangKyHoc.count({ where: { maLopHP } });
+        const countDiem = await db.Diem.count({ where: { maLopHP } });
+
+        if (existing.siSoHienTai > 0 || countReg > 0 || countDiem > 0) {
+            throw { status: 400, message: "Không thể xóa lớp học phần đã có sinh viên đăng ký học." };
+        }
+        await LopHPRepository.delete(maLopHP);
+        return { message: "Xóa lớp học phần thành công." };
+    }
 }
 
 module.exports = new LopHPService();

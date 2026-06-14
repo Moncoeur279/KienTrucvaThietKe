@@ -139,11 +139,14 @@ class AdminService {
             }
 
             if (account.vaiTro === "SinhVien" && sinhVien) {
-                await AdminRepository.updateSinhVien(id, {
+                const svUpdate = {
                     hoTen: sinhVien.hoTen,
                     lop: sinhVien.lop,
-                    khoaHoc: sinhVien.khoaHoc,
-                }, transaction);
+                };
+                if (sinhVien.khoaHoc !== undefined) {
+                    svUpdate.khoaHoc = sinhVien.khoaHoc;
+                }
+                await AdminRepository.updateSinhVien(id, svUpdate, transaction);
             }
 
             if (account.vaiTro === "GiangVien" && giangVien) {
@@ -165,6 +168,10 @@ class AdminService {
         const account = await AdminRepository.findAccountById(id);
         if (!account) {
             throw { status: 404, message: "Không tìm thấy tài khoản." };
+        }
+
+        if (account.vaiTro === "Admin") {
+            throw { status: 400, message: "Không thể khóa tài khoản Admin." };
         }
 
         const newStatus = account.trangThai === "HoatDong" ? "BiKhoa" : "HoatDong";
@@ -195,6 +202,82 @@ class AdminService {
             tenTaiKhoan: account.tenTaiKhoan,
             message: "Reset mật khẩu thành công.",
         };
+    }
+
+    /**
+     * Xóa tài khoản
+     */
+    async deleteAccount(id, currentUserId) {
+        if (id === currentUserId) {
+            throw { status: 400, message: "Không thể tự xóa tài khoản của chính mình." };
+        }
+
+        const account = await AdminRepository.findAccountById(id);
+        if (!account) {
+            throw { status: 404, message: "Không tìm thấy tài khoản." };
+        }
+
+        // Chặn xóa tài khoản Admin gốc
+        if (account.tenTaiKhoan === "admin" || id === 1) {
+            throw { status: 400, message: "Không thể xóa tài khoản Admin gốc của hệ thống." };
+        }
+
+        // Kiểm tra ràng buộc cho SinhVien
+        if (account.vaiTro === "SinhVien") {
+            const sv = await db.SinhVien.findOne({ where: { accountID: id } });
+            if (sv) {
+                const registrations = await db.DangKyHoc.count({ where: { mssv: sv.mssv } });
+                const scores = await db.Diem.count({ where: { mssv: sv.mssv } });
+                if (registrations > 0 || scores > 0) {
+                    throw { status: 400, message: "Không thể xóa tài khoản sinh viên đã có dữ liệu đăng ký hoặc điểm học tập." };
+                }
+            }
+        }
+
+        // Kiểm tra ràng buộc cho GiangVien
+        if (account.vaiTro === "GiangVien") {
+            const gv = await db.GiangVien.findOne({ where: { accountID: id } });
+            if (gv) {
+                const classes = await db.LopHP.count({ where: { maGV: gv.maGV } });
+                if (classes > 0) {
+                    throw { status: 400, message: "Không thể xóa tài khoản giảng viên đã có dữ liệu giảng dạy." };
+                }
+            }
+        }
+
+        // Thực hiện xóa trong transaction
+        await db.sequelize.transaction(async (transaction) => {
+            // 1. Xóa nhật ký hệ thống liên quan để tránh khóa ngoại
+            await db.NhatKyHeThong.destroy({ where: { accountID: id }, transaction });
+
+            // 2. Xóa thông tin chi tiết
+            if (account.vaiTro === "SinhVien") {
+                await AdminRepository.deleteSinhVienByAccountID(id, transaction);
+            } else if (account.vaiTro === "GiangVien") {
+                await AdminRepository.deleteGiangVienByAccountID(id, transaction);
+            }
+
+            // 3. Xóa Account
+            await AdminRepository.deleteAccount(id, transaction);
+        });
+
+        return { id, tenTaiKhoan: account.tenTaiKhoan };
+    }
+
+    async getClasses() {
+        const uniqueClasses = await db.SinhVien.findAll({
+            attributes: [[db.sequelize.fn('DISTINCT', db.sequelize.col('lop')), 'lop']],
+            raw: true
+        });
+        return uniqueClasses.map(sv => sv.lop).filter(Boolean).sort();
+    }
+
+    async getFaculties() {
+        const uniqueFaculties = await db.GiangVien.findAll({
+            attributes: [[db.sequelize.fn('DISTINCT', db.sequelize.col('khoa')), 'khoa']],
+            raw: true
+        });
+        return uniqueFaculties.map(gv => gv.khoa).filter(Boolean).sort();
     }
 }
 

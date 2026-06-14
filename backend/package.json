@@ -23,5 +23,11 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.10"
+  },
+  "jest": {
+    "testMatch": [
+      "**/__tests__/**/*.?([mc])[jt]s?(x)",
+      "**/?(*.)+(spec|test|unittest).?([mc])[jt]s?(x)"
+    ]
   }
 }

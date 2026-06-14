@@ -1,5 +1,5 @@
-const MaxCreditsRule = require("../../src/services/registrationRules/MaxCreditsRule");
-const ClassCapacityRule = require("../../src/services/registrationRules/ClassCapacityRule");
+const MaxCreditsRule = require("../src/services/registrationRules/MaxCreditsRule");
+const ClassCapacityRule = require("../src/services/registrationRules/ClassCapacityRule");
 
 // Helper: tạo bản ghi đăng ký giả lập có method toJSON() như Sequelize instance
 function makeRegistered(soTinChi) {
