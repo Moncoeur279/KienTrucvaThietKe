@@ -37,7 +37,7 @@ class LopHPRepository {
     }
 
     async getAllMonHoc() {
-        return await db.MonHoc.findAll({ attributes: ["maMH", "tenMH", "soTinChi"], order: [["tenMH", "ASC"]] });
+        return await db.MonHoc.findAll({ attributes: ["maMH", "tenMH", "soTinChi", "maNganh"], order: [["tenMH", "ASC"]] });
     }
 
     async getNhatKy(limit = 100, offset = 0) {

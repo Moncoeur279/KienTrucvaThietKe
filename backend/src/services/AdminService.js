@@ -67,10 +67,9 @@ class AdminService {
             }
         }
 
-        // Hash mật khẩu (ngoài transaction vì bcrypt tốn CPU)
+        // Hash mật khẩu
         const hashedPassword = await bcrypt.hash(matKhau || DEFAULT_PASSWORD, SALT_ROUNDS);
 
-        // Bọc toàn bộ các bước ghi DB trong transaction để đảm bảo tính toàn vẹn
         return await db.sequelize.transaction(async (transaction) => {
             // Tạo account
             const account = await AdminRepository.createAccount({
@@ -157,7 +156,6 @@ class AdminService {
             }
         });
 
-        // Trả về tài khoản đã cập nhật (đọc sau transaction)
         return await AdminRepository.findAccountById(id);
     }
 
@@ -245,19 +243,15 @@ class AdminService {
             }
         }
 
-        // Thực hiện xóa trong transaction
         await db.sequelize.transaction(async (transaction) => {
-            // 1. Xóa nhật ký hệ thống liên quan để tránh khóa ngoại
             await db.NhatKyHeThong.destroy({ where: { accountID: id }, transaction });
 
-            // 2. Xóa thông tin chi tiết
             if (account.vaiTro === "SinhVien") {
                 await AdminRepository.deleteSinhVienByAccountID(id, transaction);
             } else if (account.vaiTro === "GiangVien") {
                 await AdminRepository.deleteGiangVienByAccountID(id, transaction);
             }
 
-            // 3. Xóa Account
             await AdminRepository.deleteAccount(id, transaction);
         });
 

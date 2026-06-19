@@ -35,7 +35,6 @@ const request = async (endpoint, options = {}) => {
         ...options.headers,
     };
 
-    // Tự động gắn Authorization header nếu có token
     if (token) {
         headers["Authorization"] = `Bearer ${token}`;
     }
@@ -46,9 +45,7 @@ const request = async (endpoint, options = {}) => {
             headers,
         });
 
-        // Nếu 401 Unauthorized → logout và redirect về login
         if (response.status === 401) {
-            // Không redirect nếu đang ở trang login
             if (!window.location.pathname.includes("/login")) {
                 handleUnauthorized();
             }
@@ -58,7 +55,6 @@ const request = async (endpoint, options = {}) => {
             throw err;
         }
 
-        // Nếu 403 Forbidden
         if (response.status === 403) {
             const data = await response.json().catch(() => ({}));
             const err = new Error(data.message || "Bạn không có quyền truy cập.");
@@ -68,7 +64,6 @@ const request = async (endpoint, options = {}) => {
 
         return response;
     } catch (error) {
-        // Nếu là lỗi network (không phải HTTP error)
         if (!error.status) {
             const err = new Error("Không thể kết nối tới server.");
             err.status = 0;

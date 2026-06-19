@@ -69,7 +69,9 @@ class CurriculumController {
 
             // Lấy danh sách môn clone trước transaction (chỉ đọc)
             let sourceDetails = [];
+            let sourceCtdt = null;
             if (cloneFromID) {
+                sourceCtdt = await db.ChuongTrinhDaoTao.findByPk(cloneFromID);
                 sourceDetails = await db.ChiTietChuongTrinh.findAll({ where: { chuongTrinhID: cloneFromID } });
             }
 
@@ -93,7 +95,7 @@ class CurriculumController {
                 req.user.id,
                 "Tạo chương trình đào tạo",
                 "ChuongTrinhDaoTao",
-                `Tạo CTDT ngành ${maNganh} khóa ${khoaApDung}${cloneFromID ? ` (sao chép ${count} môn từ ID: ${cloneFromID})` : ""}`
+                `Tạo CTDT ngành ${maNganh} khóa ${khoaApDung}${sourceCtdt ? ` (sao chép ${count} môn từ CTDT ngành ${sourceCtdt.maNganh} khóa ${sourceCtdt.khoaApDung})` : ""}`
             );
 
             return res.status(201).json({
@@ -116,7 +118,6 @@ class CurriculumController {
             const ctdt = await db.ChuongTrinhDaoTao.findByPk(id);
             if (!ctdt) return res.status(404).json({ message: "Không tìm thấy chương trình đào tạo." });
 
-            // Lấy tất cả CTDT của ngành này để xác định phạm vi ảnh hưởng
             const allCtdts = await db.ChuongTrinhDaoTao.findAll({
                 where: { maNganh: ctdt.maNganh },
                 order: [["khoaApDung", "ASC"]]
@@ -185,7 +186,7 @@ class CurriculumController {
                 req.user.id,
                 "Xóa chương trình đào tạo",
                 "ChuongTrinhDaoTao",
-                `Xóa CTDT ID: ${id} của ngành ${ctdt.maNganh} khóa ${ctdt.khoaApDung}`
+                `Xóa CTDT của ngành ${ctdt.maNganh} khóa ${ctdt.khoaApDung}`
             );
 
             return res.json({ message: "Xóa chương trình đào tạo thành công." });
@@ -273,7 +274,6 @@ class CurriculumController {
             });
             const semesters = {};
             details.forEach(d => {
-                // If there are duplicates, we keep the one mapped to it
                 semesters[d.maMH] = d.hocKyGoiY;
             });
             return res.json({ semesters });
@@ -292,7 +292,6 @@ class CurriculumController {
             const student = await db.SinhVien.findOne({ where: { accountID: req.user.id } });
             if (!student) return res.status(404).json({ message: "Không tìm thấy thông tin sinh viên." });
 
-            // Tìm chương trình đào tạo phù hợp nhất (khóaApDung <= student.khoaHoc)
             const ctdt = await db.ChuongTrinhDaoTao.findOne({
                 where: {
                     maNganh: student.maNganh,
@@ -302,7 +301,6 @@ class CurriculumController {
             });
 
             if (!ctdt) {
-                // Fallback lấy ctdt đầu tiên của ngành đó
                 const fallback = await db.ChuongTrinhDaoTao.findOne({
                     where: { maNganh: student.maNganh },
                     order: [["khoaApDung", "ASC"]]

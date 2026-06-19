@@ -142,6 +142,13 @@ export default function LopHPPage() {
         return true;
     });
 
+    const selectedMonHoc = monHocs.find(m => m.maMH === fMaMH);
+    const filteredGiangViens = giangViens.filter(g => {
+        if (!selectedMonHoc) return true;
+        const targetKhoa = selectedMonHoc.maNganh === "DC" ? "KCB" : selectedMonHoc.maNganh;
+        return g.khoa === targetKhoa;
+    });
+
     useEffect(() => {
         if (!editingLHP && fMaMH && fHocKy && fNamHoc) {
             const startYear = parseInt(fNamHoc.split("-")[0]);
@@ -575,7 +582,7 @@ export default function LopHPPage() {
                                     <SearchableSelect
                                         value={fMaGV}
                                         onChange={setFMaGV}
-                                        options={giangViens.map(g => ({ value: g.maGV, label: `${g.maGV} - ${g.hoTen}` }))}
+                                        options={filteredGiangViens.map(g => ({ value: g.maGV, label: `${g.maGV} - ${g.hoTen} (${g.khoa === "KCB" ? "Cơ bản" : g.khoa === "KT" ? "Kinh tế" : g.khoa})` }))}
                                         placeholder="-- Chọn giảng viên --"
                                     />
                                 </div>

@@ -73,7 +73,7 @@ class TeacherController {
             const { scores } = req.body;
             if (!scores || !Array.isArray(scores)) return res.status(400).json({ message: "Dữ liệu điểm không hợp lệ." });
             const result = await TeacherService.updateScores(req.params.maLopHP, maGV, scores);
-            console.log(`📝 [CẬP NHẬT ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
+            console.log(`[CẬP NHẬT ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -85,15 +85,16 @@ class TeacherController {
             const maGV = req.user.maGV;
             if (!maGV) return res.status(400).json({ message: "Không tìm thấy mã GV." });
             const result = await TeacherService.publishScores(req.params.maLopHP, maGV, true);
+            const { classInfo } = result;
             const NhatKyRepository = require("../repository/NhatKyRepository");
             await NhatKyRepository.log(
                 req.user.id,
                 "Công bố điểm",
                 "LopHP",
-                `Giảng viên ${maGV} công bố điểm lớp học phần "${req.params.maLopHP}"`
+                `Giảng viên ${classInfo.hoTenGV} (${maGV}) công bố điểm lớp học phần ${classInfo.tenMH} (${classInfo.maLopHP}) học kỳ ${classInfo.hocKy} năm học ${classInfo.namHoc}`
             );
-            console.log(`📣 [CÔNG BỐ ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
-            return res.json(result);
+            console.log(`[CÔNG BỐ ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
+            return res.json({ message: result.message });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
         }
@@ -104,15 +105,16 @@ class TeacherController {
             const maGV = req.user.maGV;
             if (!maGV) return res.status(400).json({ message: "Không tìm thấy mã GV." });
             const result = await TeacherService.publishScores(req.params.maLopHP, maGV, false);
+            const { classInfo } = result;
             const NhatKyRepository = require("../repository/NhatKyRepository");
             await NhatKyRepository.log(
                 req.user.id,
                 "Hủy công bố điểm",
                 "LopHP",
-                `Giảng viên ${maGV} hủy công bố điểm lớp học phần "${req.params.maLopHP}"`
+                `Giảng viên ${classInfo.hoTenGV} (${maGV}) hủy công bố điểm lớp học phần ${classInfo.tenMH} (${classInfo.maLopHP}) học kỳ ${classInfo.hocKy} năm học ${classInfo.namHoc}`
             );
-            console.log(`🔕 [HỦY CÔNG BỐ ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
-            return res.json(result);
+            console.log(`[HỦY CÔNG BỐ ĐIỂM] Lớp: "${req.params.maLopHP}" | GV: "${maGV}"`);
+            return res.json({ message: result.message });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
         }

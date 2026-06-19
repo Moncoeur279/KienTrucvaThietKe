@@ -56,7 +56,7 @@ class AdminController {
                 req.user.id,
                 "Sửa tài khoản",
                 "Account",
-                `Cập nhật tài khoản "${result.tenTaiKhoan}" (ID: ${id})`
+                `Cập nhật tài khoản "${result.tenTaiKhoan}"`
             );
             return res.json({
                 message: "Cập nhật tài khoản thành công.",
@@ -142,7 +142,7 @@ class AdminController {
                 currentUserId,
                 "Xóa tài khoản",
                 "Account",
-                `Đã xóa tài khoản "${result.tenTaiKhoan}" (ID: ${id})`
+                `Đã xóa tài khoản "${result.tenTaiKhoan}"`
             );
             return res.json({
                 message: `Xóa tài khoản "${result.tenTaiKhoan}" thành công.`,

@@ -1,6 +1,6 @@
 // Mock Repository bằng factory để cô lập logic rule khỏi tầng database
 // (factory tránh nạp module thật -> không khởi tạo kết nối Sequelize)
-jest.mock("../../src/repository/DangKyHocRepository", () => ({
+jest.mock("../src/repository/DangKyHocRepository", () => ({
     checkRegistration: jest.fn(),
     checkSameSubjectInSemester: jest.fn(),
     findClassByMaLopHP: jest.fn(),

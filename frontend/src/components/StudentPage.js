@@ -164,7 +164,7 @@ export default function StudentPage() {
 
             <section className="table-card">
                 {groupedData.length === 0 ? (
-                    <p style={{ textAlign: "center", padding: "20px" }}>
+                    <p className="grades-empty-message">
                         Chưa có dữ liệu điểm
                     </p>
                 ) : (
@@ -210,7 +210,7 @@ export default function StudentPage() {
                                                     ? ((c.diemTB / 10) * 4).toFixed(2)
                                                     : "-"}
                                                 </td>
-                                                <td><b style={{ color: c.diemTB !== null && parseFloat(c.diemTB) < 4.0 ? "#d32f2f" : "#333" }}>{c.xepLoai || "-"}</b></td>
+                                                <td><b className={c.diemTB !== null && parseFloat(c.diemTB) < 4.0 ? "grade-failed" : "grade-normal"}>{c.xepLoai || "-"}</b></td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -229,7 +229,7 @@ export default function StudentPage() {
                                         - Số tín chỉ đạt học kỳ: <b>{summary.passedCredits}</b>
                                     </p>
                                     <p>
-                                        - Xếp loại: <b style={{ color: "#333" }}>
+                                        - Xếp loại: <b>
                                             {typeof summary.avg10 === "number" ? getGradeLabel(summary.avg10) : "-"}
                                         </b>
                                     </p>
@@ -248,7 +248,7 @@ export default function StudentPage() {
                                         - Số tín chỉ tích lũy: <b>{cumulativeCredits}</b>
                                     </p>
                                     <p>
-                                        - Xếp loại: <b style={{ color: "#333" }}>
+                                        - Xếp loại: <b>
                                             {cumulativeLabel}
                                         </b>
                                     </p>

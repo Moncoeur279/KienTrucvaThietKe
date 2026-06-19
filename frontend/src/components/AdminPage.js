@@ -22,7 +22,7 @@ export default function AdminPage() {
     const [filterFaculty, setFilterFaculty] = useState("");
 
     const [showModal, setShowModal] = useState(false);
-    const [modalMode, setModalMode] = useState("create"); // "create" | "edit"
+    const [modalMode, setModalMode] = useState("create");
     const [editingAccount, setEditingAccount] = useState(null);
 
     const [showResetModal, setShowResetModal] = useState(false);

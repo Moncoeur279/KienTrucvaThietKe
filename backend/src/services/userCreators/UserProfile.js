@@ -3,11 +3,7 @@ class UserProfile {
         this.account = account;
     }
 
-    /**
-     * Nạp thêm thông tin chi tiết từ cơ sở dữ liệu (được ghi đè ở các lớp con nếu cần)
-     */
     async loadDetails() {
-        // Mặc định không làm gì
     }
 
     /**

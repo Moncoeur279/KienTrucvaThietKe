@@ -76,6 +76,7 @@
 
 .row-registered { background: #f0fdf4 !important; }
 .row-full { opacity: 0.6; }
+.row-disabled { opacity: 0.55; background-color: #fafafc; }
 
 .slot-badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
 .slot-open { background: #e8f5e9; color: #2e7d32; }

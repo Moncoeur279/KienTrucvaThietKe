@@ -38,7 +38,7 @@ class DangKyHocController {
                 "DotDangKy",
                 `Tạo đợt đăng ký Học kỳ ${dot.hocKy} - Năm học ${dot.namHoc}`
             );
-            console.log(`📅 [TẠO ĐỢT ĐĂNG KÝ] HK${dot.hocKy} (${dot.namHoc}) | Khóa: "${dot.khoaHoc}" bởi Admin ID: ${req.user.id}`);
+            console.log(`[TẠO ĐỢT ĐĂNG KÝ] HK${dot.hocKy} (${dot.namHoc}) | Khóa: "${dot.khoaHoc}" bởi Admin ID: ${req.user.id}`);
             return res.status(201).json({ message: "Tạo đợt đăng ký thành công.", dot });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -48,14 +48,15 @@ class DangKyHocController {
     async updateDot(req, res) {
         try {
             const result = await DangKyHocService.updateDot(parseInt(req.params.id), req.body);
+            const { dotInfo } = result;
             const NhatKyRepository = require("../repository/NhatKyRepository");
             await NhatKyRepository.log(
                 req.user.id,
                 "Sửa đợt đăng ký",
                 "DotDangKy",
-                `Cập nhật đợt đăng ký ID ${req.params.id}`
+                `Cập nhật đợt đăng ký Học kỳ ${dotInfo.hocKy} - Năm học ${dotInfo.namHoc} (Khóa ${dotInfo.khoaHoc})`
             );
-            return res.json(result);
+            return res.json({ message: result.message });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
         }
@@ -64,14 +65,15 @@ class DangKyHocController {
     async deleteDot(req, res) {
         try {
             const result = await DangKyHocService.deleteDot(parseInt(req.params.id));
+            const { dotInfo } = result;
             const NhatKyRepository = require("../repository/NhatKyRepository");
             await NhatKyRepository.log(
                 req.user.id,
                 "Xóa đợt đăng ký",
                 "DotDangKy",
-                `Xóa đợt đăng ký ID ${req.params.id}`
+                `Xóa đợt đăng ký Học kỳ ${dotInfo.hocKy} - Năm học ${dotInfo.namHoc} (Khóa ${dotInfo.khoaHoc})`
             );
-            return res.json(result);
+            return res.json({ message: result.message });
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
         }

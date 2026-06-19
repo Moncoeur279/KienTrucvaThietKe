@@ -3,6 +3,7 @@ import Header from "./Header";
 import apiClient from "../services/apiClient";
 import { FiPlus, FiTrash2, FiX, FiSearch, FiBookOpen } from "react-icons/fi";
 import "../styles/AdminPage.css";
+import "../styles/CurriculumPage.css";
 
 export default function CurriculumPage() {
     const [programs, setPrograms] = useState([]);
@@ -225,11 +226,11 @@ export default function CurriculumPage() {
 
             <div className="admin-toolbar">
                 <div className="toolbar-left">
-                    <div className="filter-box" style={{ width: "auto" }}>
+                    <div className="filter-box curriculum-filter-box">
                         <select 
                             value={selectedProgram?.id || ""} 
                             onChange={handleProgramChange}
-                            style={{ minWidth: "280px" }}
+                            className="curriculum-select"
                         >
                             <option value="" disabled>-- Chọn chương trình đào tạo --</option>
                             {programs.map(p => (
@@ -241,7 +242,7 @@ export default function CurriculumPage() {
                     </div>
 
                     {selectedProgram && (
-                        <button className="btn-cancel" onClick={handleDeleteProgram} style={{ borderColor: "#ef4444", color: "#ef4444" }}>
+                        <button className="btn-cancel btn-delete-program" onClick={handleDeleteProgram}>
                             <FiTrash2 /> Xóa chương trình
                         </button>
                     )}
@@ -257,22 +258,22 @@ export default function CurriculumPage() {
                     <p className="loading-text">Đang tải danh sách chương trình đào tạo...</p>
                 </div>
             ) : !selectedProgram ? (
-                <div className="admin-table-wrapper" style={{ padding: "40px" }}>
+                <div className="admin-table-wrapper curriculum-empty-wrapper">
                     <div className="dash-reg-empty">
-                        <FiBookOpen size={48} style={{ color: "#94a3b8", marginBottom: "12px" }} />
+                        <FiBookOpen size={48} className="curriculum-empty-icon" />
                         <p>Chưa có chương trình đào tạo nào được chọn hoặc tạo lập.</p>
-                        <button className="btn-create" onClick={() => setShowCreateModal(true)} style={{ marginTop: "12px", display: "inline-flex" }}>
+                        <button className="btn-create curriculum-empty-btn" onClick={() => setShowCreateModal(true)}>
                             Tạo chương trình đầu tiên
                         </button>
                     </div>
                 </div>
             ) : (
                 <div className="admin-table-wrapper">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                        <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "#1a1a2e" }}>
-                            Lộ trình ngành <span style={{ color: "#10b981" }}>{selectedProgram.maNganh}</span> — Khóa <span style={{ color: "#10b981" }}>{selectedProgram.khoaApDung} trở đi</span>
+                    <div className="curriculum-header">
+                        <h2 className="curriculum-title">
+                            Lộ trình ngành <span className="curriculum-highlight">{selectedProgram.maNganh}</span> — Khóa <span className="curriculum-highlight">{selectedProgram.khoaApDung} trở đi</span>
                         </h2>
-                        <span className="role-badge badge-student" style={{ padding: "6px 14px", fontWeight: "600" }}>
+                        <span className="role-badge badge-student curriculum-total-badge">
                             Tổng số: {programDetail?.subjects?.length || 0} môn học
                         </span>
                     </div>
@@ -280,32 +281,32 @@ export default function CurriculumPage() {
                     {loadingDetail ? (
                         <p className="loading-text">Đang tải lộ trình chi tiết...</p>
                     ) : (
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px" }}>
+                        <div className="curriculum-grid">
                             {Object.keys(semesters).map(sem => {
                                 const semNum = parseInt(sem);
                                 const list = semesters[semNum];
                                 const totalTC = list.reduce((sum, item) => sum + (item.soTinChi || 0), 0);
 
                                 return (
-                                    <div key={semNum} style={{ background: "#ffffff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)", border: "1px solid #f0f0f0", display: "flex", flexDirection: "column", minHeight: "260px" }}>
-                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1.5px solid #f0f0f0", paddingBottom: "10px", marginBottom: "12px" }}>
-                                            <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "#1e293b" }}>Học kỳ {semNum}</h3>
-                                            <span style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px" }}>{totalTC} TC</span>
+                                    <div key={semNum} className="semester-card">
+                                        <div className="semester-card-header">
+                                            <h3 className="semester-card-title">Học kỳ {semNum % 2 === 1 ? 1 : 2} năm {Math.ceil(semNum / 2)}</h3>
+                                            <span className="semester-card-credits">{totalTC} TC</span>
                                         </div>
 
-                                        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "8px" }}>
+                                        <div className="subject-list-container">
                                             {list.length > 0 ? (
                                                 list.map(sub => (
-                                                    <div key={sub.maMH} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-                                                        <div style={{ flex: 1, marginRight: "8px", minWidth: 0 }}>
-                                                            <div style={{ fontWeight: "600", fontSize: "12px", color: "#1e293b" }}>{sub.maMH}</div>
-                                                            <div style={{ fontSize: "12px", color: "#64748b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={sub.tenMH}>{sub.tenMH}</div>
+                                                    <div key={sub.maMH} className="subject-row">
+                                                        <div className="subject-info">
+                                                            <div className="subject-code">{sub.maMH}</div>
+                                                            <div className="subject-name" title={sub.tenMH}>{sub.tenMH}</div>
                                                         </div>
                                                         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                                            <span style={{ fontSize: "11px", fontWeight: "600", color: "#10b981", background: "#ecfdf5", padding: "2px 6px", borderRadius: "4px" }}>{sub.soTinChi}TC</span>
+                                                            <span className="subject-tc-badge">{sub.soTinChi}TC</span>
                                                             <button 
                                                                 onClick={() => handleRemoveSubject(sub.maMH)}
-                                                                style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", fontSize: "12px", padding: "4px" }}
+                                                                className="btn-remove-subject"
                                                                 title="Xóa khỏi học kỳ"
                                                             >
                                                                 ✕
@@ -314,14 +315,13 @@ export default function CurriculumPage() {
                                                     </div>
                                                 ))
                                             ) : (
-                                                <p style={{ margin: "auto", fontSize: "12px", color: "#94a3b8", fontStyle: "italic" }}>Trống</p>
+                                                <p className="subject-empty-text">Trống</p>
                                             )}
                                         </div>
 
                                         <button 
-                                            className="btn-create" 
+                                            className="btn-create btn-add-subject" 
                                             onClick={() => openAddSubject(semNum)}
-                                            style={{ marginTop: "14px", width: "100%", padding: "8px", justifyContent: "center", fontSize: "12px", height: "auto" }}
                                         >
                                             <FiPlus /> Thêm môn học
                                         </button>
@@ -336,7 +336,7 @@ export default function CurriculumPage() {
             {/* Modal tạo chương trình */}
             {showCreateModal && (
                 <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "440px" }}>
+                    <div className="modal-content modal-content-ctdt" onClick={e => e.stopPropagation()}>
                         <div className="modal-header">
                             <h2>Tạo chương trình đào tạo mới</h2>
                             <button className="modal-close" onClick={() => setShowCreateModal(false)}><FiX /></button>
@@ -387,40 +387,27 @@ export default function CurriculumPage() {
             {/* Modal thêm môn học vào học kỳ */}
             {showAddSubjectModal && (
                 <div className="modal-overlay" onClick={() => setShowAddSubjectModal(false)}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "440px" }}>
+                    <div className="modal-content modal-content-ctdt" onClick={e => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Thêm môn học vào Học kỳ {addSemesterTarget}</h2>
+                            <h2>Thêm môn học vào Học kỳ {addSemesterTarget % 2 === 1 ? 1 : 2} năm {Math.ceil(addSemesterTarget / 2)}</h2>
                             <button className="modal-close" onClick={() => setShowAddSubjectModal(false)}><FiX /></button>
                         </div>
                         <div className="modal-form">
-                            <div className="log-modal-search" style={{ marginBottom: "16px" }}>
+                            <div className="log-modal-search search-container">
                                 <FiSearch className="log-modal-search-icon" />
                                 <input 
                                     type="text" 
                                     placeholder="Tìm mã MH, tên môn học..." 
                                     value={searchSubject} 
                                     onChange={e => setSearchSubject(e.target.value)}
-                                    style={{
-                                        width: "100%",
-                                        padding: "10px 14px 10px 38px",
-                                        border: "1.5px solid #d9d9d9",
-                                        borderRadius: "10px",
-                                        boxSizing: "border-box"
-                                    }}
+                                    className="search-input"
                                 />
                             </div>
 
                             <div className="form-group">
-                                <label style={{ display: "block", marginBottom: "2px", fontWeight: "600", fontSize: "14px", color: "#1e293b" }}>Chọn môn học ({filteredSubjectsToSelect.length} môn tìm thấy)</label>
-                                <span style={{ fontSize: "11px", color: "#64748b", display: "block", marginBottom: "8px" }}>* Chỉ hiển thị môn chưa được gán vào chương trình hiện tại</span>
-                                <div style={{
-                                    maxHeight: "180px",
-                                    overflowY: "auto",
-                                    border: "1.5px solid #e2e8f0",
-                                    borderRadius: "10px",
-                                    background: "#fff",
-                                    boxShadow: "inset 0 1px 2px rgba(0,0,0,0.05)"
-                                }}>
+                                <label className="choose-subject-label">Chọn môn học ({filteredSubjectsToSelect.length} môn tìm thấy)</label>
+                                <span className="choose-subject-hint">* Chỉ hiển thị môn chưa được gán vào chương trình hiện tại</span>
+                                <div className="subject-selection-list">
                                     {filteredSubjectsToSelect.length > 0 ? (
                                         filteredSubjectsToSelect.map(sub => {
                                             const isSelected = selectedSubjectCode === sub.maMH;
@@ -428,45 +415,27 @@ export default function CurriculumPage() {
                                                 <div 
                                                     key={sub.maMH} 
                                                     onClick={() => setSelectedSubjectCode(sub.maMH)}
-                                                    style={{
-                                                        padding: "10px 14px",
-                                                        cursor: "pointer",
-                                                        borderBottom: "1px solid #f1f5f9",
-                                                        background: isSelected ? "#eef2ff" : "none",
-                                                        color: isSelected ? "#4f46e5" : "#334155",
-                                                        display: "flex",
-                                                        justifyContent: "space-between",
-                                                        alignItems: "center",
-                                                        transition: "all 0.15s ease"
-                                                    }}
-                                                    className="curriculum-subject-item"
+                                                    className={`curriculum-subject-item ${isSelected ? "selected" : ""}`}
                                                 >
-                                                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                                                        <span style={{ fontWeight: "700", fontSize: "13px" }}>[{sub.maMH}]</span>
-                                                        <span style={{ fontSize: "13px" }}>{sub.tenMH}</span>
+                                                    <div className="curriculum-subject-details">
+                                                        <span className="curriculum-subject-code">[{sub.maMH}]</span>
+                                                        <span className="curriculum-subject-name">{sub.tenMH}</span>
                                                     </div>
-                                                    <span style={{ 
-                                                        fontSize: "11px", 
-                                                        fontWeight: "600", 
-                                                        color: isSelected ? "#4f46e5" : "#64748b", 
-                                                        background: isSelected ? "#e0e7ff" : "#f1f5f9", 
-                                                        padding: "2px 8px", 
-                                                        borderRadius: "6px" 
-                                                    }}>
+                                                    <span className="curriculum-subject-tc">
                                                         {sub.soTinChi} TC
                                                     </span>
                                                 </div>
                                             );
                                         })
                                     ) : (
-                                        <div style={{ padding: "20px 14px", textAlign: "center", color: "#94a3b8", fontSize: "13px", fontStyle: "italic" }}>
+                                        <div className="no-subjects-found">
                                             Không tìm thấy môn học nào phù hợp
                                         </div>
                                     )}
                                 </div>
                             </div>
 
-                            <div className="modal-actions" style={{ marginTop: "24px" }}>
+                            <div className="modal-actions modal-actions-add">
                                 <button className="btn-cancel" onClick={() => setShowAddSubjectModal(false)}>Hủy</button>
                                 <button className="btn-submit" onClick={handleAddSubject} disabled={!selectedSubjectCode}>Thêm</button>
                             </div>

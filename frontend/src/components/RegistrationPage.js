@@ -30,9 +30,9 @@ export default function RegistrationPage() {
     if (svSemester < 1) svSemester = 1;
     if (svSemester > 8) svSemester = 8;
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isSilent = false) => {
         try {
-            setLoading(true);
+            if (!isSilent) setLoading(true);
             // Lấy chương trình đào tạo của SV
             const curRes = await apiClient.get("/api/student/curriculum");
             const curData = await curRes.json();
@@ -60,11 +60,11 @@ export default function RegistrationPage() {
         } catch (err) {
             console.error(err);
         } finally {
-            setLoading(false);
+            if (!isSilent) setLoading(false);
         }
     }, [mssv]);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => { fetchData(false); }, [fetchData]);
 
     const registeredMaLopHP = registered.map(r => r.maLopHP);
     const totalCredits = registered.reduce((sum, r) => sum + (r.soTinChi || 0), 0);
@@ -74,8 +74,7 @@ export default function RegistrationPage() {
             const res = await apiClient.post("/api/dangkyhoc/register", { mssv, maLopHP });
             const data = await res.json();
             if (res.ok) {
-                alert("✅ " + data.message);
-                fetchData();
+                fetchData(true);
             } else {
                 alert("❌ " + (data.message || "Lỗi đăng ký."));
             }
@@ -90,8 +89,7 @@ export default function RegistrationPage() {
             const res = await apiClient.delete("/api/dangkyhoc/unregister", { mssv, maLopHP });
             const data = await res.json();
             if (res.ok) {
-                alert("✅ " + data.message);
-                fetchData();
+                fetchData(true);
             } else {
                 alert("❌ " + (data.message || "Lỗi hủy."));
             }
@@ -149,8 +147,119 @@ export default function RegistrationPage() {
                         </div>
                     </div>
 
+                    <div className="reg-section">
+                        <div className="section-header classes-section-header">
+                            <div className="header-title-container">
+                                <h2 className="section-title title-no-margin">
+                                    <FiBookOpen className="icon-margin" /> Danh sách lớp học phần
+                                </h2>
+                            </div>
+                            <div className="header-actions-container">
+                                {!isFinishedCohort && (
+                                    <label className="show-all-label">
+                                        <input
+                                            type="checkbox"
+                                            checked={showAllClasses}
+                                            onChange={(e) => setShowAllClasses(e.target.checked)}
+                                            className="show-all-checkbox"
+                                        />
+                                        Hiển thị toàn bộ lớp đang mở
+                                    </label>
+                                )}
+                                <input
+                                    className="reg-search"
+                                    type="text"
+                                    placeholder="Tìm môn, mã lớp, giảng viên..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                        <div className="reg-table-wrap">
+                            <table className="reg-table">
+                                <thead>
+                                    <tr>
+                                        <th>Mã lớp HP</th>
+                                        <th>Mã MH</th>
+                                        <th>Tên môn học</th>
+                                        <th>TC</th>
+                                        <th>Giảng viên</th>
+                                        <th>Lịch học</th>
+                                        <th>Phòng</th>
+                                        <th>Sĩ số</th>
+                                        <th className="th-center">Chọn ĐK</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {(() => {
+                                        const registeredMaMH = registered.map(r => r.maMH);
+                                        const sortedFilteredClasses = [...filteredClasses].sort((a, b) => {
+                                            if (a.maMH !== b.maMH) {
+                                                return a.maMH.localeCompare(b.maMH);
+                                            }
+                                            return a.maLopHP.localeCompare(b.maLopHP);
+                                        });
+
+                                        return sortedFilteredClasses.length > 0 ? sortedFilteredClasses.map((c) => {
+                                            const isReg = registeredMaLopHP.includes(c.maLopHP);
+                                            const isFull = c.conLai <= 0;
+                                            const hasRegisteredOther = !isReg && registeredMaMH.includes(c.maMH);
+                                            const isDisabled = (!isReg && isFull) || hasRegisteredOther;
+
+                                            return (
+                                                <tr key={c.maLopHP} className={isReg ? "row-registered" : isFull ? "row-full" : hasRegisteredOther ? "row-disabled" : ""}>
+                                                    <td className="td-bold">{c.maLopHP}</td>
+                                                    <td>{c.maMH}</td>
+                                                    <td>{c.tenMH}</td>
+                                                    <td>{c.soTinChi}</td>
+                                                    <td>{c.giangVien}</td>
+                                                    <td>{c.thu ? `${getThuLabel(c.thu)}, T${c.tietBatDau}-${c.tietKetThuc}` : "-"}</td>
+                                                    <td>{c.phongHoc || "-"}</td>
+                                                    <td>
+                                                        <span className={`slot-badge ${isFull ? "slot-full" : "slot-open"}`}>
+                                                            {c.siSoHienTai}/{c.siSoToiDa || "∞"}
+                                                        </span>
+                                                    </td>
+                                                    <td className="td-center">
+                                                        <div className="checkbox-cell-wrapper">
+                                                            <label className={`checkbox-container ${isDisabled ? 'checkbox-disabled' : ''}`}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={isReg}
+                                                                    disabled={isDisabled}
+                                                                    onChange={() => {
+                                                                        if (isReg) {
+                                                                            handleUnregister(c.maLopHP);
+                                                                        } else {
+                                                                            handleRegister(c.maLopHP);
+                                                                        }
+                                                                    }}
+                                                                />
+                                                                <span className="custom-checkbox">
+                                                                    {isReg && <FiCheck size={14} className="checkbox-check-icon" />}
+                                                                </span>
+                                                            </label>
+                                                            {isFull && !isReg && <span className="status-text-full">Hết chỗ</span>}
+                                                            {hasRegisteredOther && <span className="status-text-disabled" style={{ color: "#777", fontSize: "11px", marginLeft: "8px" }}>Đã ĐK lớp khác</span>}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        }) : (
+                                            <tr>
+                                                <td colSpan="9" className="no-classes-cell">
+                                                    Không tìm thấy lớp HP nào.
+                                                </td>
+                                            </tr>
+                                        );
+                                    })()}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
                     {registered.length > 0 && (
-                        <div className="reg-section">
+                        <div className="reg-section" style={{ marginTop: "24px" }}>
                             <h2 className="section-title">
                                 <FiList className="icon-margin" /> Môn đã đăng ký
                             </h2>
@@ -202,103 +311,6 @@ export default function RegistrationPage() {
                             </div>
                         </div>
                     )}
-
-                    <div className="reg-section">
-                        <div className="section-header classes-section-header">
-                            <div className="header-title-container">
-                                <h2 className="section-title title-no-margin">
-                                    <FiBookOpen className="icon-margin" /> Danh sách lớp học phần
-                                </h2>
-                            </div>
-                            <div className="header-actions-container">
-                                {!isFinishedCohort && (
-                                    <label className="show-all-label">
-                                        <input
-                                            type="checkbox"
-                                            checked={showAllClasses}
-                                            onChange={(e) => setShowAllClasses(e.target.checked)}
-                                            className="show-all-checkbox"
-                                        />
-                                        Hiển thị toàn bộ lớp đang mở
-                                    </label>
-                                )}
-                                <input
-                                    className="reg-search"
-                                    type="text"
-                                    placeholder="Tìm môn, mã lớp, giảng viên..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                            </div>
-                        </div>
-                        <div className="reg-table-wrap">
-                            <table className="reg-table">
-                                <thead>
-                                    <tr>
-                                        <th>Mã lớp HP</th>
-                                        <th>Mã MH</th>
-                                        <th>Tên môn học</th>
-                                        <th>TC</th>
-                                        <th>Giảng viên</th>
-                                        <th>Lịch học</th>
-                                        <th>Phòng</th>
-                                        <th>Sĩ số</th>
-                                        <th className="th-center">Chọn ĐK</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filteredClasses.length > 0 ? filteredClasses.map((c) => {
-                                        const isReg = registeredMaLopHP.includes(c.maLopHP);
-                                        const isFull = c.conLai <= 0;
-                                        return (
-                                            <tr key={c.maLopHP} className={isReg ? "row-registered" : isFull ? "row-full" : ""}>
-                                                <td className="td-bold">{c.maLopHP}</td>
-                                                <td>{c.maMH}</td>
-                                                <td>{c.tenMH}</td>
-                                                <td>{c.soTinChi}</td>
-                                                <td>{c.giangVien}</td>
-                                                <td>{c.thu ? `${getThuLabel(c.thu)}, T${c.tietBatDau}-${c.tietKetThuc}` : "-"}</td>
-                                                <td>{c.phongHoc || "-"}</td>
-                                                <td>
-                                                    <span className={`slot-badge ${isFull ? "slot-full" : "slot-open"}`}>
-                                                        {c.siSoHienTai}/{c.siSoToiDa || "∞"}
-                                                    </span>
-                                                </td>
-                                                <td className="td-center">
-                                                    <div className="checkbox-cell-wrapper">
-                                                        <label className="checkbox-container">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={isReg}
-                                                                disabled={!isReg && isFull}
-                                                                onChange={() => {
-                                                                    if (isReg) {
-                                                                        handleUnregister(c.maLopHP);
-                                                                    } else {
-                                                                        handleRegister(c.maLopHP);
-                                                                    }
-                                                                }}
-                                                            />
-                                                            <span className="custom-checkbox">
-                                                                {isReg && <FiCheck size={14} className="checkbox-check-icon" />}
-                                                            </span>
-                                                        </label>
-                                                        {isFull && !isReg && <span className="status-text-full">Hết chỗ</span>}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    }) : (
-                                        <tr>
-                                            <td colSpan="9" className="no-classes-cell">
-                                                Không tìm thấy lớp HP nào.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
                 </>
             )}
         </div>

@@ -1,0 +1,274 @@
+/* Style for CurriculumPage components */
+
+.curriculum-filter-box {
+    width: auto;
+}
+
+.curriculum-select {
+    min-width: 280px;
+}
+
+.btn-delete-program {
+    border-color: #ef4444 !important;
+    color: #ef4444 !important;
+}
+
+.btn-delete-program:hover {
+    background-color: #fef2f2 !important;
+}
+
+.curriculum-empty-wrapper {
+    padding: 40px;
+}
+
+.curriculum-empty-icon {
+    color: #94a3b8;
+    margin-bottom: 12px;
+}
+
+.curriculum-empty-btn {
+    margin-top: 12px;
+    display: inline-flex;
+}
+
+.curriculum-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.curriculum-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a2e;
+}
+
+.curriculum-highlight {
+    color: #10b981;
+}
+
+.curriculum-total-badge {
+    padding: 6px 14px;
+    font-weight: 600;
+}
+
+.curriculum-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.semester-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    border: 1px solid #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
+}
+
+.semester-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #f0f0f0;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+}
+
+.semester-card-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.semester-card-credits {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.subject-list-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.subject-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.subject-info {
+    flex: 1;
+    margin-right: 8px;
+    min-width: 0;
+}
+
+.subject-code {
+    font-weight: 600;
+    font-size: 12px;
+    color: #1e293b;
+}
+
+.subject-name {
+    font-size: 12px;
+    color: #64748b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.subject-tc-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: #10b981;
+    background: #ecfdf5;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.btn-remove-subject {
+    background: none;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 4px;
+}
+
+.btn-remove-subject:hover {
+    color: #dc2626;
+}
+
+.subject-empty-text {
+    margin: auto;
+    font-size: 12px;
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.btn-add-subject {
+    margin-top: 14px;
+    width: 100%;
+    padding: 8px;
+    justify-content: center;
+    font-size: 12px;
+    height: auto;
+}
+
+.modal-content-ctdt {
+    max-width: 440px;
+}
+
+.search-container {
+    margin-bottom: 16px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 14px 10px 38px;
+    border: 1.5px solid #d9d9d9;
+    border-radius: 10px;
+    box-sizing: border-box;
+}
+
+.choose-subject-label {
+    display: block;
+    margin-bottom: 2px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.choose-subject-hint {
+    font-size: 11px;
+    color: #64748b;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.subject-selection-list {
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.curriculum-subject-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    background: none;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.15s ease;
+}
+
+.curriculum-subject-item:hover {
+    background-color: #f8fafc;
+}
+
+.curriculum-subject-item.selected {
+    background: #eef2ff;
+    color: #4f46e5;
+}
+
+.curriculum-subject-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.curriculum-subject-code {
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.curriculum-subject-name {
+    font-size: 13px;
+}
+
+.curriculum-subject-tc {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.curriculum-subject-item.selected .curriculum-subject-tc {
+    color: #4f46e5;
+    background: #e0e7ff;
+}
+
+.no-subjects-found {
+    padding: 20px 14px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+    font-style: italic;
+}
+
+.modal-actions-add {
+    margin-top: 24px;
+}

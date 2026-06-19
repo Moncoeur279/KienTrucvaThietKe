@@ -66,7 +66,7 @@ class MonHocService {
 
         const db = require("../models");
 
-        // Kiểm tra các ràng buộc trước (đọc, không cần transaction)
+        // Kiểm tra các ràng buộc trước 
         const lopHP = await db.LopHP.findOne({ where: { maMH } });
         if (lopHP) throw { status: 400, message: "Môn học đã có lớp học phần được mở, không thể xóa!" };
 

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "jest",
+    "test": "jest --runInBand",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js"
   },
@@ -27,7 +27,8 @@
   "jest": {
     "testMatch": [
       "**/__tests__/**/*.?([mc])[jt]s?(x)",
-      "**/?(*.)+(spec|test|unittest).?([mc])[jt]s?(x)"
+      "**/?(*.)+(spec|test|unittest).?([mc])[jt]s?(x)",
+      "**/*_unittest.?([mc])[jt]s?(x)"
     ]
   }
 }

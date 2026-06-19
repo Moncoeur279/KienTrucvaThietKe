@@ -37,7 +37,7 @@ class LopHPController {
                 "LopHP",
                 `Cập nhật thông tin lớp học phần "${req.params.maLopHP}"`
             );
-            console.log(`📝 [CẬP NHẬT LỚP HP] Lớp: "${req.params.maLopHP}" bởi Admin ID: ${req.user.id}`);
+            console.log(`[CẬP NHẬT LỚP HP] Lớp: "${req.params.maLopHP}" bởi Admin ID: ${req.user.id}`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });
@@ -54,7 +54,7 @@ class LopHPController {
                 "LopHP",
                 `Xóa lớp học phần "${req.params.maLopHP}"`
             );
-            console.log(`🗑️ [XÓA LỚP HP] Lớp: "${req.params.maLopHP}" bởi Admin ID: ${req.user.id}`);
+            console.log(`[XÓA LỚP HP] Lớp: "${req.params.maLopHP}" bởi Admin ID: ${req.user.id}`);
             return res.json(result);
         } catch (err) {
             return res.status(err.status || 500).json({ message: err.message || "Lỗi server." });

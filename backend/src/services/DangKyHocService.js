@@ -149,8 +149,19 @@ class DangKyHocService {
      */
     async updateDot(id, data) {
         this.validateDotData(data, true);
+        const dot = await DangKyHocRepository.findDotById(id);
+        if (!dot) {
+            throw { status: 404, message: "Không tìm thấy đợt đăng ký." };
+        }
         await DangKyHocRepository.updateDot(id, data);
-        return { message: "Cập nhật đợt đăng ký thành công." };
+        return { 
+            message: "Cập nhật đợt đăng ký thành công.",
+            dotInfo: {
+                hocKy: dot.hocKy,
+                namHoc: dot.namHoc,
+                khoaHoc: dot.khoaHoc
+            }
+        };
     }
 
     /**
@@ -168,7 +179,14 @@ class DangKyHocService {
             throw { status: 400, message: "Không thể xóa đợt đăng ký đang trong thời gian mở." };
         }
         await DangKyHocRepository.deleteDot(id);
-        return { message: "Xóa đợt đăng ký thành công." };
+        return { 
+            message: "Xóa đợt đăng ký thành công.",
+            dotInfo: {
+                hocKy: dot.hocKy,
+                namHoc: dot.namHoc,
+                khoaHoc: dot.khoaHoc
+            }
+        };
     }
 
     /**

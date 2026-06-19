@@ -60,7 +60,6 @@ export default function TeacherPage() {
             const fetchedClasses = data.classes || [];
             setClasses(fetchedClasses);
 
-            // Tự động chọn học kỳ mới nhất có lớp dạy hoặc phục hồi từ sessionStorage
             const savedSem = sessionStorage.getItem("teacher_selectedSemester");
             if (fetchedClasses.length > 0) {
                 const uniqueSemesters = Array.from(
@@ -82,7 +81,6 @@ export default function TeacherPage() {
                 }
             }
 
-            // Phục hồi môn học từ sessionStorage
             const savedSubject = sessionStorage.getItem("teacher_selectedSubject");
             if (savedSubject && fetchedClasses.some(c => c.maMH === savedSubject)) {
                 setSelectedSubject(savedSubject);
@@ -91,7 +89,6 @@ export default function TeacherPage() {
                 sessionStorage.removeItem("teacher_selectedSubject");
             }
 
-            // Phục hồi lớp học phần từ sessionStorage
             const savedClass = sessionStorage.getItem("teacher_selectedClass");
             if (savedClass && fetchedClasses.some(c => c.maLopHP === savedClass)) {
                 await loadStudents(savedClass);
@@ -111,7 +108,6 @@ export default function TeacherPage() {
         setStudents(prev => {
             const updated = [...prev];
             updated[idx] = { ...updated[idx], [field]: val };
-            // Recalculate
             const s = updated[idx];
             const tb = calcFinal(s.diemCC, s.diemGK, s.diemCK, classInfo.tyLeCC, classInfo.tyLeGK, classInfo.tyLeCK);
             const xl = getLetterGrade(tb);
@@ -152,7 +148,6 @@ export default function TeacherPage() {
     };
 
 
-    // Trích xuất danh sách học kỳ duy nhất của GV này, sắp xếp mới nhất lên đầu
     const semesters = Array.from(
         new Map(classes.map(c => [`${c.namHoc}_${c.hocKy}`, { namHoc: c.namHoc, hocKy: c.hocKy }])).values()
     ).sort((a, b) => {
@@ -160,17 +155,14 @@ export default function TeacherPage() {
         return b.hocKy - a.hocKy;
     });
 
-    // Lọc lớp theo học kỳ trước
     const filteredBySemesterClasses = selectedSemester
         ? classes.filter(c => `${c.namHoc}_${c.hocKy}` === selectedSemester)
         : classes;
 
-    // Trích xuất danh sách môn học duy nhất thuộc học kỳ đã chọn
     const subjects = Array.from(
         new Map(filteredBySemesterClasses.map(c => [c.maMH, { maMH: c.maMH, tenMH: c.tenMH }])).values()
     );
 
-    // Lọc lớp HP dựa theo cả học kỳ và môn học đã chọn
     const filteredClasses = filteredBySemesterClasses.filter(c => {
         if (selectedSubject && c.maMH !== selectedSubject) return false;
         return true;

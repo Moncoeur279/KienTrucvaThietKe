@@ -1,6 +1,6 @@
 // Mock Repository bằng factory để cô lập logic xếp lịch khỏi tầng database
 // (factory tránh nạp module thật -> không khởi tạo kết nối Sequelize)
-jest.mock("../../src/repository/LopHPRepository", () => ({
+jest.mock("../src/repository/LopHPRepository", () => ({
     findConflictRoom: jest.fn(),
     findConflictTeacher: jest.fn(),
 }));

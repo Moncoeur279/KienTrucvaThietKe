@@ -178,7 +178,16 @@ class TeacherService {
 
         const trangThai = publish ? "DaCongBo" : "ChuaCongBo";
         await TeacherRepository.updatePublishStatus(maLopHP, trangThai);
-        return { message: publish ? "Đã công bố điểm." : "Đã hủy công bố điểm." };
+        return { 
+            message: publish ? "Đã công bố điểm." : "Đã hủy công bố điểm.",
+            classInfo: {
+                maLopHP: classInfo.maLopHP,
+                tenMH: classInfo.MonHoc?.tenMH,
+                hocKy: classInfo.hocKy,
+                namHoc: classInfo.namHoc,
+                hoTenGV: classInfo.GiangVien?.hoTen
+            }
+        };
     }
 }
 

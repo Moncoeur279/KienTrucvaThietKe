@@ -42,7 +42,6 @@ class LopHPService {
         const mon = await MonHocRepository.findByMaMH(maMH);
         if (!mon) throw { status: 404, message: "Môn học không tồn tại." };
 
-        // Bọc kiểm tra conflict + ghi trong transaction để tránh race condition
         return await db.sequelize.transaction(async (transaction) => {
             for (const rule of schedulingRules) {
                 await rule.validate({ hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, maGV }, null, transaction);
@@ -88,7 +87,6 @@ class LopHPService {
 
         const merged = { ...existing.toJSON(), ...updateData };
 
-        // Bọc kiểm tra conflict + ghi trong transaction để tránh race condition
         await db.sequelize.transaction(async (transaction) => {
             for (const rule of schedulingRules) {
                 await rule.validate(merged, maLopHP, transaction);

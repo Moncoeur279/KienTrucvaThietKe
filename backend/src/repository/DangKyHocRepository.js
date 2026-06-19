@@ -23,11 +23,10 @@ class DangKyHocRepository {
         let cohortCondition = [String(sinhVien.khoaHoc)];
         
         const currentYear = new Date().getFullYear();
-        const baseRetakeCohort = currentYear - 4; // e.g. 2022 when currentYear is 2026
+        const baseRetakeCohort = currentYear - 4; 
         if (cohort <= baseRetakeCohort) {
             cohortCondition.push(`Trước ${baseRetakeCohort + 1}`);
             cohortCondition.push(`<${baseRetakeCohort + 1}`);
-            // Also include older fallback values for backward-compatibility
             cohortCondition.push("Trước 2022");
             cohortCondition.push("<2022");
         }
@@ -177,11 +176,9 @@ class DangKyHocRepository {
      */
     async findClassByMaLopHP(maLopHP, transaction = null) {
         if (transaction) {
-            // Query with lock but WITHOUT include to ensure SQL Server locks the row properly
             const lopHP = await db.LopHP.findByPk(maLopHP, { transaction, tableHint: TableHints.UPDLOCK });
             if (!lopHP) return null;
 
-            // Fetch association separately
             const monHoc = await db.MonHoc.findByPk(lopHP.maMH, { transaction });
             lopHP.setDataValue("MonHoc", monHoc);
             return lopHP;
