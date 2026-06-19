@@ -16,7 +16,7 @@ class TeacherRepository {
                 },
                 {
                     model: db.Diem,
-                    as: "Diem",
+                    as: "DiemSinhVien",
                     required: false,
                     where: { maLopHP: trimmed },
                     attributes: [

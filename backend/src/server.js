@@ -21,13 +21,13 @@ app.use((req, res, next) => {
         const duration = Date.now() - start;
         const status = res.statusCode;
         
-        let statusColor = "\x1b[32m"; // Xanh lá cho 2xx
+        let statusColor = "\x1b[32m"; // Xanh lá cho 2xx (Thành công)
         if (status >= 300 && status < 400) {
-            statusColor = "\x1b[36m"; // Xanh dương cho 3xx
+            statusColor = "\x1b[36m"; // Xanh dương cho 3xx (Chuyển hướng - Redirection)
         } else if (status >= 400 && status < 500) {
-            statusColor = "\x1b[33m"; // Vàng cho 4xx
+            statusColor = "\x1b[33m"; // Vàng cho 4xx (Lỗi từ Client, vd: 404 Not Found, 401 Unauthorized)
         } else if (status >= 500) {
-            statusColor = "\x1b[31m"; // Đỏ cho 5xx
+            statusColor = "\x1b[31m"; // Đỏ cho 5xx (Lỗi từ Server, vd: 500 Internal Server Error)
         }
         const resetColor = "\x1b[0m";
         const timestamp = new Date().toLocaleString("vi-VN");

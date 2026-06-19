@@ -1,4 +1,5 @@
 const StudentRepository = require("../repository/StudentRepository");
+const GradingStrategyFactory = require("./gradingStrategies/GradingStrategyFactory");
 
 class StudentService {
   async getScores(mssv) {
@@ -16,16 +17,12 @@ class StudentService {
         });
       }
 
-      const getGPA4 = (letter) => {
-        const map = { A: 4.0, "B+": 3.5, B: 3.0, "C+": 2.5, C: 2.0, "D+": 1.5, D: 1.0, F: 0 };
-        return map[letter] ?? null;
-      };
-
       const danhSachDangKy = sinhVien.DangKyHocs || [];
       
       const result = danhSachDangKy.map((dk) => {
         const lopHP = dk.LopHP;
         const monHoc = lopHP?.MonHoc;
+        const strategy = GradingStrategyFactory.getStrategy(monHoc?.maMH, sinhVien.maNganh);
        
         const diemCoSan = diemDaCongBoMap.get(dk.maLopHP);
 
@@ -41,7 +38,7 @@ class StudentService {
           diemCK: diemCoSan ? (diemCoSan.diemCK ?? null) : null,
           diemTB: diemCoSan ? (diemCoSan.diemTB ?? null) : null,
           xepLoai: diemCoSan ? (diemCoSan.XepLoai || "-") : "-",
-          diem4: diemCoSan ? getGPA4(diemCoSan.XepLoai) : null,
+          diem4: diemCoSan ? strategy.getGPA4(diemCoSan.XepLoai) : null,
           trangThai: diemCoSan ? "DaCongBo" : "ChuaCongBo",
         };
       });

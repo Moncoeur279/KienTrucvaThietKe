@@ -24,9 +24,9 @@ Dưới đây là khung cấu trúc báo cáo 5 chương đã được điều c
 
 - Phương pháp xây dựng Kiến trúc phần mềm:
   - Tìm hiểu và áp dụng phong cách kiến trúc Client-Server với giao thức truyền tải RESTful API để tách biệt giao diện và xử lý nghiệp vụ.
-  - Thiết kế hệ thống theo mô hình Kiến trúc phân tầng (Layered Architecture) để phân tách độc lập các nhiệm vụ: điều hướng (Routing), điều phối (Controller), xử lý nghiệp vụ (Service), và truy xuất dữ liệu (Repository).
+  - Thiết kế hệ thống theo mô hình Kiến trúc phân tầng (Layered Architecture) để phân tách độc lập các nhiệm vụ: điều hướng (Routing), điều phối (Controller), xử lý nghiệp vụ (Service), và truy xuất dữ liệu (Data Access Layer - DAL).
 - Phương pháp áp dụng các Mẫu thiết kế (Design Patterns):
-  - Nghiên cứu ứng dụng các mẫu thiết kế hướng đối tượng như Strategy Pattern (áp dụng cho thuật toán quy đổi điểm học lực, kiểm soát điều kiện đăng ký môn học, và kiểm tra trùng lịch lớp học phần), Factory Method Pattern (khởi tạo động các nhóm hồ sơ tài khoản người dùng theo vai trò), và Repository Pattern (trừu tượng hóa tầng truy xuất dữ liệu) để tăng tính linh hoạt và khả năng tái sử dụng mã nguồn.
+  - Nghiên cứu ứng dụng các mẫu thiết kế hướng đối tượng như Strategy Pattern (áp dụng cho thuật toán quy đổi điểm học lực, kiểm soát điều kiện đăng ký môn học, và kiểm tra trùng lịch lớp học phần) và Factory Method Pattern (khởi tạo động các nhóm hồ sơ tài khoản người dùng theo vai trò). Đồng thời áp dụng kiến trúc phân tầng với Tầng truy xuất dữ liệu (DAL/DAO) để tăng tính linh hoạt và khả năng tái sử dụng mã nguồn.
 - Phương pháp Phát triển hướng Kiểm thử (Testing Methodology):
   - Sử dụng phương pháp kiểm thử đơn vị (Unit Testing) để tự động hóa việc đánh giá tính đúng đắn của các luật nghiệp vụ độc lập.
   - Sử dụng phương pháp kiểm thử giao diện đầu cuối (E2E Testing) để giả lập các luồng tương tác thực tế của người dùng trên hệ thống.
@@ -203,55 +203,241 @@ Dưới đây là thiết kế động của các luồng nghiệp vụ chính v
 Luồng tương tác thực tế từ giao diện người dùng qua các lớp xử lý và lưu xuống cơ sở dữ liệu.
 
 #### 3.4.2. Phân hệ tính điểm: Strategy Pattern và Factory Pattern
+
 Lý do áp dụng (Đặt vấn đề):
   Hiện tại, hệ thống mới chỉ triển khai thuật toán tính điểm và quy đổi cho một hệ đào tạo duy nhất là Đại học chính quy. Tuy nhiên, theo hướng phát triển lâu dài của nhà trường, hệ thống sẽ cần mở rộng quản lý cho nhiều hệ đào tạo khác (như Thạc sĩ, Tiến sĩ, hệ Liên thông, Vừa học vừa làm) với các quy chế tính điểm trung bình và thang điểm chữ khác biệt.
   Nếu lập trình cứng thuật toán bằng cấu trúc rẽ nhánh if-else hoặc switch-case thông thường, việc bổ sung thêm các hệ đào tạo mới trong tương lai sẽ bắt buộc phải can thiệp trực tiếp vào mã nguồn nghiệp vụ cốt lõi, dễ dẫn đến lỗi dây chuyền và vi phạm nguyên lý đóng/mở (Open-Closed Principle).
   Do đó, việc áp dụng Strategy Pattern ngay từ bây giờ tạo ra nền tảng sẵn sàng cho tương lai: khi tích hợp thêm hệ đào tạo mới, lập trình viên chỉ cần tạo thêm lớp chiến lược mới kế thừa từ lớp cơ sở mà không cần sửa đổi bất kỳ dòng code cũ nào.
+
 Cấu trúc thiết kế:
-  - Lớp giao diện chiến lược (Strategy Interface / Abstract Class): GradingStrategy (định nghĩa các phương thức chung calculateAverage, getLetterGrade, getGPA4).
-  - Các lớp chiến lược cụ thể (Concrete Strategies): UndergraduateGradingStrategy (áp dụng cho hệ đại học chính quy), PostgraduateGradingStrategy (áp dụng cho hệ cao học - hướng phát triển).
-  - Lớp ngữ cảnh sử dụng chiến lược (Context Class): TeacherService (lớp dịch vụ giảng viên, gọi chiến lược tính điểm để tính toán và cập nhật điểm số cho sinh viên).
-  - Lớp nhà máy bổ trợ (Helper Factory Class): GradingStrategyFactory (chịu trách nhiệm kiểm tra mã môn học, nếu mã môn bắt đầu bằng tiền tố "CH" - Cao học, hệ thống sẽ tự động khởi tạo đối tượng PostgraduateGradingStrategy, ngược lại sẽ khởi tạo UndergraduateGradingStrategy).
-Sơ đồ lớp UML và hướng dẫn cài đặt.
+  - Lớp giao diện chiến lược (Strategy Interface / Abstract Class): GradingStrategy (định nghĩa các phương thức chung).
+  - Các lớp chiến lược cụ thể (Concrete Strategies): UndergraduateGradingStrategy (áp dụng cho hệ đại học chính quy), PostgraduateGradingStrategy (áp dụng cho hệ cao học).
+  - Lớp ngữ cảnh sử dụng chiến lược (Context Class): TeacherService.
+  - Lớp nhà máy bổ trợ (Helper Factory Class): GradingStrategyFactory.
+
+Mã nguồn cài đặt minh họa:
+
+Lớp chiến lược cụ thể cho hệ Đại học chính quy (UndergraduateGradingStrategy.js):
+```javascript
+class UndergraduateGradingStrategy {
+    calculateAverage(diemCC, diemGK, diemCK, tyLeCC, tyLeGK, tyLeCK) {
+        if (diemCC == null || diemGK == null || diemCK == null) return null;
+        return Math.round((diemCC * tyLeCC + diemGK * tyLeGK + diemCK * tyLeCK) * 100) / 100;
+    }
+
+    getLetterGrade(score) {
+        if (score == null) return null;
+        if (score >= 8.5) return "A";
+        if (score >= 8.0) return "B+";
+        if (score >= 7.0) return "B";
+        if (score >= 6.5) return "C+";
+        if (score >= 5.5) return "C";
+        if (score >= 5.0) return "D+";
+        if (score >= 4.0) return "D";
+        return "F";
+    }
+
+    getGPA4(letterGrade) {
+        if (!letterGrade) return null;
+        const map = { A: 4.0, "B+": 3.5, B: 3.0, "C+": 2.5, C: 2.0, "D+": 1.5, D: 1.0, F: 0.0 };
+        return map[letterGrade] ?? null;
+    }
+
+    getGradeLabel(score) {
+        if (score == null) return null;
+        if (score >= 8.5) return "Giỏi";
+        if (score >= 7.0) return "Khá";
+        if (score >= 5.5) return "Trung bình";
+        if (score >= 4.0) return "Yếu";
+        return "Rớt";
+    }
+}
+```
+
+Lớp nhà máy khởi tạo chiến lược (GradingStrategyFactory.js):
+```javascript
+class GradingStrategyFactory {
+    static getStrategy(maMH = "", maNganh = "") {
+        // Mặc định trả về chiến lược tính điểm hệ đại học chính quy
+        // Nếu mã môn bắt đầu bằng "CH" sẽ trả về PostgraduateGradingStrategy
+        return new UndergraduateGradingStrategy();
+    }
+}
+```
 
 #### 3.4.3. Nghiệp vụ đăng ký môn học: Strategy Pattern (Mẫu Chiến lược)
+
 Lý do áp dụng (Đặt vấn đề):
   Nghiệp vụ đăng ký môn học chứa rất nhiều quy tắc ràng buộc phức tạp của Bộ Giáo dục và nhà trường (kiểm tra đợt mở, kiểm tra trùng lịch học, kiểm tra môn học tiên quyết, giới hạn tín chỉ tối đa, sĩ số lớp...).
   Nếu gộp tất cả các thuật toán kiểm tra này vào một hàm duy nhất trong Service, code sẽ trở thành một khối spaghetti khổng lồ, cực kỳ khó đọc, khó bảo trì và không thể viết Unit Test cho từng điều kiện riêng biệt.
   Áp dụng Strategy Pattern giúp định nghĩa một tập hợp các thuật toán validation (các chiến lược kiểm tra) độc lập, đóng gói từng thuật toán lại và dễ dàng hoán đổi/duyệt qua chúng mà không ảnh hưởng đến luồng xử lý đăng ký môn học chính.
+
 Cấu trúc thiết kế:
   - Lớp giao diện chiến lược (Strategy Interface): RegistrationRule (định nghĩa phương thức chung validate).
-  - Các lớp chiến lược cụ thể (Concrete Strategies): ActiveDotRule (kiểm tra đợt mở đăng ký), PrerequisitesRule (kiểm tra môn tiên quyết), ScheduleConflictRule (kiểm tra trùng lịch học), MaxCreditsRule (kiểm tra giới hạn tín chỉ), ClassCapacityRule (kiểm tra sĩ số lớp).
-  - Lớp ngữ cảnh sử dụng chiến lược (Context Class): DangKyHocService (chứa danh sách các chiến lược kiểm tra và thực thi duyệt đa hình).
+  - Các lớp chiến lược cụ thể (Concrete Strategies): ActiveDotRule, PrerequisitesRule, ScheduleConflictRule, MaxCreditsRule, ClassCapacityRule.
+  - Lớp ngữ cảnh sử dụng chiến lược (Context Class): DangKyHocService.
+
+Mã nguồn cài đặt minh họa:
+
+Lớp giao diện chiến lược (RegistrationRule.js):
+```javascript
+class RegistrationRule {
+    async validate(mssv, maLopHP, context) {
+        throw new Error("Method 'validate()' must be implemented.");
+    }
+}
+```
+
+Lớp chiến lược cụ thể kiểm tra sĩ số lớp học phần (ClassCapacityRule.js):
+```javascript
+class ClassCapacityRule extends RegistrationRule {
+    async validate(mssv, maLopHP, context) {
+        const lopHP = context.lopHP;
+        if (lopHP && lopHP.siSoToiDa && lopHP.siSoHienTai >= lopHP.siSoToiDa) {
+            throw { status: 400, message: "Lớp học phần đã đủ sĩ số." };
+        }
+    }
+}
+```
 
 #### 3.4.4. Xếp lịch lớp học phần: Strategy Pattern (Mẫu Chiến lược)
+
 Lý do áp dụng (Đặt vấn đề):
   Khi tạo mới hoặc cập nhật một lớp học phần, hệ thống cần kiểm tra chặt chẽ các ràng buộc về lịch (không trùng phòng học, không trùng lịch giảng viên).
   Các quy tắc kiểm tra này độc lập nhưng đều có chung mục đích là xác thực tính hợp lệ của lịch học. Việc áp dụng Strategy Pattern giúp đóng gói từng quy tắc kiểm tra lịch thành một lớp thuật toán độc lập, dễ dàng quản lý và mở rộng.
+
 Cấu trúc thiết kế:
   - Lớp giao diện chiến lược (Strategy Interface): SchedulingRule (định nghĩa phương thức validate).
-  - Các lớp chiến lược cụ thể (Concrete Strategies): RoomConflictRule (kiểm tra trùng phòng học), TeacherConflictRule (kiểm tra trùng lịch giảng viên).
-  - Lớp ngữ cảnh sử dụng chiến lược (Context Class): LopHPService (lớp dịch vụ quản lý lớp học phần, duyệt qua tập hợp các chiến lược kiểm tra để xác nhận xếp lớp hợp lệ).
+  - Các lớp chiến lược cụ thể (Concrete Strategies): RoomConflictRule, TeacherConflictRule.
+  - Lớp ngữ cảnh sử dụng chiến lược (Context Class): LopHPService.
+
+Mã nguồn cài đặt minh họa:
+
+Lớp giao diện chiến lược xếp lịch (SchedulingRule.js):
+```javascript
+class SchedulingRule {
+    async validate(data, excludeMaLopHP, transaction = null) {
+        throw new Error("Method 'validate()' must be implemented.");
+    }
+}
+```
+
+Lớp chiến lược kiểm tra trùng lịch phòng học (RoomConflictRule.js):
+```javascript
+class RoomConflictRule extends SchedulingRule {
+    async validate(data, excludeMaLopHP, transaction = null) {
+        const { hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc } = data;
+        if (phongHoc && thu && tietBatDau && tietKetThuc && hocKy && namHoc) {
+            const conflictRoom = await LopHPRepository.findConflictRoom({
+                hocKy, namHoc, phongHoc, thu, tietBatDau, tietKetThuc, excludeMaLopHP
+            }, transaction);
+            if (conflictRoom) {
+                throw {
+                    status: 400,
+                    message: "Trùng lịch phòng học cùng học kỳ."
+                };
+            }
+        }
+    }
+}
+```
 
 #### 3.4.5. Tạo tài khoản người dùng: Factory Method Pattern (Mẫu Phương pháp nhà máy)
+
 Lý do áp dụng (Đặt vấn đề):
   Hệ thống quản lý 3 nhóm tài khoản có cấu trúc dữ liệu và logic khởi tạo hồ sơ chi tiết (profile) hoàn toàn khác nhau (Sinh viên có mã ngành, khóa học; Giảng viên có khoa; Admin có quyền quản trị tối cao).
   Nếu viết gộp chung toàn bộ logic này vào một lớp duy nhất, mã nguồn sẽ vi phạm nguyên lý Single Responsibility. Việc sử dụng Factory Method Pattern giúp định nghĩa một giao diện tạo đối tượng, để các lớp con quyết định việc khởi tạo dữ liệu profile tương ứng. Đồng thời, thiết kế này giúp hệ thống dễ dàng mở rộng và bổ sung thêm các vai trò người dùng mới trong tương lai (ví dụ như Phụ huynh, Thanh tra đào tạo) mà không cần can thiệp hay làm ảnh hưởng đến mã nguồn khởi tạo hiện tại, đảm bảo tuân thủ nguyên lý Đóng/Mở (Open-Closed Principle).
-Cấu trúc thiết kế:
-  - Lớp giao diện nhà máy (Creator Abstract Class): UserCreator (định nghĩa phương thức trừu tượng createUserProfile và quy trình chung).
-  - Các lớp nhà máy cụ thể (Concrete Creators): StudentCreator (tạo tài khoản sinh viên), TeacherCreator (tạo tài khoản giảng viên), AdminCreator (tạo tài khoản quản trị).
-  - Lớp giao diện sản phẩm (Product Interface): UserProfile (định nghĩa các phương thức chung của profile).
-  - Các lớp sản phẩm cụ thể (Concrete Products): StudentProfile, TeacherProfile, AdminProfile.
-  - Lớp nhà máy điều phối (Helper Factory Class): UserCreatorFactory (chọn đúng Creator dựa trên vai trò người dùng).
 
-#### 3.4.6. Tầng giao tiếp dữ liệu: Repository Pattern
-Lý do áp dụng (Đặt vấn đề):
-  Tầng nghiệp vụ (Service) không nên phụ thuộc trực tiếp vào các cấu trúc của thư viện ORM (Sequelize) hay các truy vấn CSDL thô.
-  Nếu một ngày hệ thống chuyển từ SQL Server sang MongoDB hay MySQL, ta sẽ phải viết lại toàn bộ tầng Service nếu các câu lệnh Sequelize bị đan xen vào đó.
-  Giải pháp Repository Pattern giúp định nghĩa một lớp trừu tượng trung gian giao tiếp dữ liệu. Tầng Service chỉ gọi các hàm nghiệp vụ dữ liệu như getActiveDot(), register(), còn việc lấy dữ liệu như thế nào sẽ do Repository đảm nhận hoàn toàn.
 Cấu trúc thiết kế:
-  - Lớp nghiệp vụ gọi dữ liệu (Client Service): DangKyHocService (hoặc LopHPService, TeacherService...).
-  - Lớp trừu tượng truy xuất dữ liệu (Repository Class): DangKyHocRepository.
+  - Lớp giao diện nhà máy (Creator Abstract Class): UserCreator (định nghĩa phương thức và quy trình chung).
+  - Các lớp nhà máy cụ thể (Concrete Creators): StudentCreator, TeacherCreator, AdminCreator.
+  - Lớp giao diện sản phẩm (Product Interface): UserProfile.
+  - Các lớp sản phẩm cụ thể (Concrete Products): StudentProfile, TeacherProfile, AdminProfile.
+  - Lớp nhà máy điều phối (Helper Factory Class): UserCreatorFactory.
+
+Mã nguồn cài đặt minh họa:
+
+Lớp giao diện nhà máy (UserCreator.js):
+```javascript
+class UserCreator {
+    createUserProfile(account) {
+        throw new Error("Method 'createUserProfile()' must be implemented by subclasses.");
+    }
+}
+```
+
+Lớp nhà máy cụ thể để tạo Sinh viên (StudentCreator.js):
+```javascript
+class StudentCreator extends UserCreator {
+    createUserProfile(account) {
+        return new StudentProfile(account);
+    }
+}
+```
+
+Lớp nhà máy điều phối dựa trên vai trò (UserCreatorFactory.js):
+```javascript
+class UserCreatorFactory {
+    static getCreator(vaiTro) {
+        switch (vaiTro) {
+            case "SinhVien":
+                return new StudentCreator();
+            case "GiangVien":
+                return new TeacherCreator();
+            case "Admin":
+                return new AdminCreator();
+            default:
+                throw new Error("Unsupported role");
+        }
+    }
+}
+```
+
+#### 3.4.6. Xác thực phân quyền: Chain of Responsibility (Mẫu Chuỗi trách nhiệm)
+
+Lý do áp dụng (Đặt vấn đề):
+  Các yêu cầu HTTP từ Client gửi lên Backend cần được xác thực và phân quyền truy cập thông qua nhiều bước kiểm tra độc lập (kiểm tra tính hợp lệ của token JWT -> giải mã lấy thông tin tài khoản -> đối chiếu vai trò người dùng có được phép truy cập đường dẫn API hiện tại).
+  If lập trình gộp tất cả các bước kiểm tra này vào từng Route hoặc Controller riêng lẻ, mã nguồn sẽ bị lặp lại rất nhiều, khó bảo trì và dễ xảy ra sai sót bảo mật.
+  Áp dụng mẫu Chain of Responsibility thông qua cơ chế Middleware giúp tách rời các bước kiểm tra thành các bộ xử lý (Handlers) độc lập nối tiếp nhau. Yêu cầu (Request) sẽ đi qua chuỗi xử lý này, mỗi bộ lọc tự quyết định tiếp tục chuyển giao yêu cầu cho bộ lọc tiếp theo (thông qua hàm next()) hoặc chặn đứng và trả về phản hồi lỗi ngay lập tức.
+
+Cấu trúc thiết kế:
+  - Bộ xử lý xác thực (Handler 1): verifyToken (kiểm tra token JWT, giải mã và gắn thông tin user vào request).
+  - Bộ xử lý phân quyền (Handler 2): requireRole (so khớp vai trò người dùng với các vai trò được cấp phép truy cập API).
+  - Lớp điều phối chuỗi: Cơ chế next() của ExpressJS giúp di chuyển yêu cầu qua các mắt xích của chuỗi.
+
+Mã nguồn cài đặt minh họa:
+
+Bộ xử lý xác thực và phân quyền (authMiddleware.js):
+```javascript
+const jwt = require("jsonwebtoken");
+
+const verifyToken = (req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({ message: "Chưa đăng nhập." });
+        }
+        const token = authHeader.split(" ")[1];
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decoded; // Gắn thông tin vào request
+        next(); // Chuyển sang mắt xích tiếp theo trong chuỗi
+    } catch (error) {
+        return res.status(401).json({ message: "Token không hợp lệ." });
+    }
+};
+
+const requireRole = (...roles) => {
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({ message: "Chưa xác thực." });
+        }
+        if (!roles.includes(req.user.vaiTro)) {
+            return res.status(403).json({ message: "Không có quyền truy cập." });
+        }
+        next(); // Chuyển sang mắt xích tiếp theo trong chuỗi
+    };
+};
+```
 
 ### 3.5. Cấu trúc mã nguồn của hệ thống
 Dự án được phân chia độc lập thành hai thư mục chính phục vụ kiến trúc Client-Server: thư mục backend quản lý logic nghiệp vụ và cơ sở dữ liệu, thư mục frontend quản lý giao diện tương tác người dùng.
@@ -266,7 +452,7 @@ Dự án được phân chia độc lập thành hai thư mục chính phục v�
   - controllers: Chứa các tệp tiếp nhận yêu cầu HTTP từ Router, gọi Service xử lý nghiệp vụ và trả phản hồi JSON về Client (ví dụ AdminController.js, TeacherController.js, DangKyHocController.js).
   - middleware: Chứa authMiddleware.js chịu trách nhiệm lọc yêu cầu, kiểm tra tính hợp lệ của mã JWT token và phân quyền tài khoản.
   - models: Định nghĩa các thực thể dữ liệu ánh xạ xuống bảng trong SQL Server bằng Sequelize (ví dụ SinhVien.js, GiangVien.js, Diem.js, LopHP.js).
-  - repository: Triển khai Repository Pattern nhằm trừu tượng hóa các câu lệnh truy vấn dữ liệu từ database, giúp tầng Service không bị phụ thuộc trực tiếp vào ORM (ví dụ TeacherRepository.js, DangKyHocRepository.js).
+  - repository: Thư mục chứa các lớp đối tượng truy cập dữ liệu (DAO) nhằm đóng gói các câu lệnh truy vấn từ database, giúp tầng Service không bị phụ thuộc trực tiếp vào ORM (ví dụ TeacherRepository.js, DangKyHocRepository.js).
   - routes: Định nghĩa các đường dẫn gọi API (endpoints) được chia theo phân hệ chức năng (ví dụ AdminRoutes.js, TeacherRoutes.js, DangKyHocRoutes.js).
   - services: Tầng xử lý logic nghiệp vụ cốt lõi của phần mềm, bao gồm các thư mục áp dụng các mẫu thiết kế:
     - gradingStrategies: Chứa các thuật toán tính toán và quy đổi điểm số theo từng hệ đào tạo (Strategy Pattern).
@@ -343,7 +529,7 @@ Dự án được phân chia độc lập thành hai thư mục chính phục v�
 5.1. Kết quả đạt được
 Qua quá trình phân tích, thiết kế và cài đặt thực tế, đề tài đã đạt được các kết quả cụ thể như sau:
 - Về sản phẩm phần mềm: Xây dựng thành công hệ thống Quản lý điểm và Đăng ký học phần hoàn chỉnh. Hệ thống chạy ổn định và đáp ứng tốt các chức năng nghiệp vụ thực tế dành cho cả ba tác nhân: Sinh viên (đăng ký học phần, tra cứu chương trình đào tạo, xem bảng điểm học kỳ), Giảng viên (nhập điểm số thành phần, công bố điểm lớp học phần) và Quản trị viên (quản lý tài khoản người dùng, môn học, chương trình đào tạo, lớp học phần, đợt đăng ký và theo dõi nhật ký hoạt động hệ thống).
-- Về áp dụng mẫu thiết kế (Design Patterns): Áp dụng thành công các mẫu thiết kế hướng đối tượng để giải quyết các bài toán phức tạp. Cụ thể, Strategy Pattern giúp module hóa các luật kiểm tra ràng buộc khi xếp lớp, đăng ký môn học và công thức tính toán/quy đổi thang điểm. Factory Method Pattern giúp tối ưu luồng tạo tài khoản và chuyển hướng phân quyền động. Repository Pattern giúp phân tách hoàn toàn các câu lệnh truy xuất dữ liệu khỏi tầng logic nghiệp vụ, nâng cao khả năng bảo trì.
+- Về áp dụng mẫu thiết kế (Design Patterns): Áp dụng thành công các mẫu thiết kế hướng đối tượng để giải quyết các bài toán phức tạp. Cụ thể, Strategy Pattern giúp module hóa các luật kiểm tra ràng buộc khi xếp lớp, đăng ký môn học và công thức tính toán/quy đổi thang điểm. Factory Method Pattern giúp tối ưu luồng tạo tài khoản và chuyển hướng phân quyền động. Việc phân chia Tầng truy xuất dữ liệu (DAL/DAO) độc lập giúp phân tách hoàn toàn các câu lệnh truy xuất dữ liệu khỏi tầng logic nghiệp vụ, nâng cao khả năng bảo trì.
 - Về tối ưu hiệu năng: Giải quyết dứt điểm các lỗi nghẽn truy vấn và timeout trên SQL Server bằng cách phân tích và tạo chỉ mục (Index) tối ưu trên các bảng Diem và DangKyHoc, hạ thời gian phản hồi từ hơn 5 giây xuống dưới 120 miligiây khi xử lý tập dữ liệu lớn.
 - Về chất lượng và kiểm thử: Xây dựng hệ thống kiểm thử tự động toàn diện bao gồm Unit Testing với Jest và Supertest ở Backend để kiểm soát chặt chẽ tính chính xác của các luật nghiệp vụ, và E2E Testing với Selenium ở Frontend để mô phỏng chính xác các luồng tương tác thực tế của người dùng.
 

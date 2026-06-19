@@ -77,7 +77,7 @@ describe("USE CASE 2: CẬP NHẬT ĐIỂM THI (TEACHER)", () => {
             .send(payload);
         
         expect(res.statusCode).toBe(200);
-        expect(res.body).toHaveProperty("message", "Đã cập nhật điểm cho 1 sinh viên.");
+        expect(res.body).toHaveProperty("message", "Đã cập nhật điểm thành công.");
         console.log("   ✅ [PASS] UC2 - TC03: Giảng viên nhập điểm thành công cho sinh viên (CC=9.0, GK=8.5, CK=7.0)");
     });
 

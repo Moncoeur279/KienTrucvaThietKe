@@ -47,14 +47,15 @@ describe("UNIT TEST: UndergraduateGradingStrategy (Chiến lược tính điểm
 
     describe("getLetterGrade - Quy đổi điểm số sang điểm chữ", () => {
         const cases = [
-            [9.0, "A"], [8.5, "A"],
-            [8.4, "B+"], [7.0, "B+"],
-            [6.9, "B"], [5.5, "B"],
-            [5.4, "C+"], [4.0, "C+"],
-            [3.9, "C"], [3.0, "C"],
-            [2.9, "D+"], [2.0, "D+"],
-            [1.9, "D"], [1.0, "D"],
-            [0.9, "F"], [0, "F"],
+            [9.5, "A+"], [9.0, "A+"],
+            [8.9, "A"], [8.5, "A"],
+            [8.4, "B+"], [8.0, "B+"],
+            [7.9, "B"], [7.0, "B"],
+            [6.9, "C+"], [6.5, "C+"],
+            [6.4, "C"], [5.5, "C"],
+            [5.4, "D+"], [5.0, "D+"],
+            [4.9, "D"], [4.0, "D"],
+            [3.9, "F"], [0, "F"],
         ];
 
         test.each(cases)("Điểm %p quy đổi thành điểm chữ %p", (score, expected) => {
@@ -69,8 +70,8 @@ describe("UNIT TEST: UndergraduateGradingStrategy (Chiến lược tính điểm
 
     describe("getGPA4 - Quy đổi điểm chữ sang hệ 4", () => {
         const cases = [
-            ["A", 4.0], ["B+", 3.5], ["B", 3.0], ["C+", 2.5],
-            ["C", 2.0], ["D+", 1.5], ["D", 1.0], ["F", 0],
+            ["A+", 4.0], ["A", 3.7], ["B+", 3.5], ["B", 3.0], ["C+", 2.5],
+            ["C", 2.0], ["D+", 1.5], ["D", 1.0], ["F", 0.0],
         ];
 
         test.each(cases)("Điểm chữ %p quy đổi hệ 4 thành %p", (letter, expected) => {
@@ -86,6 +87,26 @@ describe("UNIT TEST: UndergraduateGradingStrategy (Chiến lược tính điểm
         test("Trả về null với điểm chữ không hợp lệ", () => {
             expect(strategy.getGPA4("Z")).toBeNull();
             console.log("   ✅ [PASS] UNIT - GRADE09: Trả về null với điểm chữ không tồn tại");
+        });
+    });
+
+    describe("getGradeLabel - Xếp loại học lực học phần", () => {
+        const labelCases = [
+            [9.5, "Xuất sắc"], [9.0, "Xuất sắc"],
+            [8.9, "Giỏi"], [8.5, "Giỏi"],
+            [8.4, "Khá"], [7.0, "Khá"],
+            [6.9, "Trung bình"], [5.5, "Trung bình"],
+            [5.4, "Yếu"], [4.0, "Yếu"],
+            [3.9, "Rớt"], [0, "Rớt"]
+        ];
+
+        test.each(labelCases)("Điểm %p xếp loại thành %p", (score, expected) => {
+            expect(strategy.getGradeLabel(score)).toBe(expected);
+        });
+
+        test("Trả về null khi điểm là null", () => {
+            expect(strategy.getGradeLabel(null)).toBeNull();
+            console.log("   ✅ [PASS] UNIT - GRADE09b: Xếp loại học lực theo chiến lược và xử lý null");
         });
     });
 

@@ -19,6 +19,13 @@ class GradingStrategy {
     getGPA4(letterGrade) {
         throw new Error("Method 'getGPA4()' must be implemented.");
     }
+
+    /**
+     * Quy đổi điểm trung bình sang xếp loại học tập (Giỏi, Khá, Trung bình...)
+     */
+    getGradeLabel(score) {
+        throw new Error("Method 'getGradeLabel()' must be implemented.");
+    }
 }
 
 module.exports = GradingStrategy;

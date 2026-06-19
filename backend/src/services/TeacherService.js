@@ -36,12 +36,8 @@ class TeacherService {
     }
 
     classifyStudent(avg) {
-        if (avg == null) return null;
-        if (avg >= 8.5) return "Giỏi";
-        if (avg >= 7) return "Khá";
-        if (avg >= 5.5) return "Trung bình";
-        if (avg >= 4) return "Yếu";
-        return "Rớt";
+        const strategy = GradingStrategyFactory.getStrategy();
+        return strategy.getGradeLabel(avg);
     }
 
     async publish(maLopHP) {
@@ -167,7 +163,7 @@ class TeacherService {
                 updated += count;
             }
 
-            return { message: `Đã cập nhật điểm cho ${updated} sinh viên.` };
+            return { message: "Đã cập nhật điểm thành công." };
         });
     }
 
@@ -176,9 +172,31 @@ class TeacherService {
         if (!classInfo) throw { status: 404, message: "Không tìm thấy lớp HP." };
         if (classInfo.maGV !== maGV) throw { status: 403, message: "Bạn không phụ trách lớp này." };
 
-        const trangThai = publish ? "DaCongBo" : "ChuaCongBo";
+        if (!publish) {
+            throw { status: 400, message: "Không thể hủy công bố điểm đã công bố, vui lòng liên hệ phòng giáo vụ." };
+        }
+
+        // Kiểm tra xem đã nhập đầy đủ điểm cho toàn bộ sinh viên trong lớp chưa
+        const students = await TeacherRepository.getStudentsByClass(maLopHP);
+        if (students.length === 0) {
+            throw { status: 400, message: "Lớp học phần chưa có sinh viên đăng ký học." };
+        }
+
+        let missingCount = 0;
+        for (const reg of students) {
+            const d = reg.DiemSinhVien;
+            if (!d || d.diemCC === null || d.diemGK === null || d.diemCK === null) {
+                missingCount++;
+            }
+        }
+
+        if (missingCount > 0) {
+            throw { status: 400, message: `Không thể công bố. Hiện còn ${missingCount} sinh viên chưa được nhập đầy đủ điểm.` };
+        }
+
+        const trangThai = "DaCongBo";
         await TeacherRepository.updatePublishStatus(maLopHP, trangThai);
-        return { 
+        return {
             message: publish ? "Đã công bố điểm." : "Đã hủy công bố điểm.",
             classInfo: {
                 maLopHP: classInfo.maLopHP,

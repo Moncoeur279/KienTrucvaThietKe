@@ -9,12 +9,18 @@ function calcFinal(cc, gk, ck, rCC, rGK, rCK) {
 }
 function getLetterGrade(s) {
     if (s == null) return "-";
-    if (s >= 8.5) return "A"; if (s >= 7.0) return "B+"; if (s >= 5.5) return "B";
-    if (s >= 4.0) return "C+"; if (s >= 3.0) return "C"; if (s >= 2.0) return "D+";
-    if (s >= 1.0) return "D"; return "F";
+    if (s >= 9.0) return "A+";
+    if (s >= 8.5) return "A";
+    if (s >= 8.0) return "B+";
+    if (s >= 7.0) return "B";
+    if (s >= 6.5) return "C+";
+    if (s >= 5.5) return "C";
+    if (s >= 5.0) return "D+";
+    if (s >= 4.0) return "D";
+    return "F";
 }
 function getGPA4(l) {
-    const m = { A: 4.0, "B+": 3.5, B: 3.0, "C+": 2.5, C: 2.0, "D+": 1.5, D: 1.0, F: 0 };
+    const m = { "A+": 4.0, A: 3.7, "B+": 3.5, B: 3.0, "C+": 2.5, C: 2.0, "D+": 1.5, D: 1.0, F: 0.0 };
     return m[l] ?? "-";
 }
 
@@ -134,6 +140,10 @@ export default function TeacherPage() {
     };
 
     const handlePublish = async (publish) => {
+        if (!publish) {
+            alert("Không thể hủy công bố điểm đã công bố, vui lòng liên hệ phòng giáo vụ.");
+            return;
+        }
         const action = publish ? "công bố" : "hủy công bố";
         if (!window.confirm(`Xác nhận ${action} điểm lớp này?`)) return;
         try {
